@@ -3,7 +3,7 @@ import Foundation
 /// The app version. `Bundle.main` wins inside the app; the CLI and tests fall
 /// back to this constant. Keep it in sync with `packaging/Info.plist`.
 public enum SommelierVersion {
-    public static let current = "0.4.1"
+    public static let current = "0.5.0"
 
     public static var display: String {
         if let value = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,

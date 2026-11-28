@@ -21,9 +21,14 @@ struct DoctorView: View {
 
                     Text(report.isHealthy
                          ? "Everything Sommelier needs is in place."
-                         : "Fix the red items before launching a game.")
+                         : "Use Fix on a red item — Sommelier installs or repairs it for you.")
                         .font(.caption)
                         .foregroundStyle(report.isHealthy ? .green : .orange)
+                    if !model.doctorFixMessage.isEmpty {
+                        Text(model.doctorFixMessage)
+                            .font(.caption2)
+                            .foregroundStyle(Theme.subtle)
+                    }
                 } else {
                     ProgressView().padding(30)
                 }
@@ -110,6 +115,15 @@ struct DoctorView: View {
             }
             .buttonStyle(.bordered)
             .font(.caption)
+            if let report = model.doctorReport, report.checks.contains(where: { $0.fix != nil }) {
+                Button {
+                    model.fixAllDoctorProblems()
+                } label: {
+                    Label("Fix All", systemImage: "wrench.and.screwdriver.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .font(.caption)
+            }
             Button {
                 model.refresh()
             } label: {
@@ -140,6 +154,14 @@ struct DoctorView: View {
                 }
             }
             Spacer()
+            if let fix = check.fix {
+                Button(fix.label) {
+                    model.applyDoctorFix(fix)
+                }
+                .buttonStyle(.borderedProminent)
+                .font(.caption)
+                .controlSize(.small)
+            }
         }
     }
 

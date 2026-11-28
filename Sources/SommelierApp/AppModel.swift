@@ -9,6 +9,7 @@ import AVFoundation
 final class AppModel: ObservableObject {
     enum Section: String, CaseIterable, Identifiable {
         case library
+        case catalog
         case stores
         case runtimes
         case recipes
@@ -19,6 +20,7 @@ final class AppModel: ObservableObject {
         var title: String {
             switch self {
             case .library: return "Library"
+            case .catalog: return "Catalog"
             case .stores: return "Stores"
             case .runtimes: return "Runtimes"
             case .recipes: return "Recipes"
@@ -29,6 +31,7 @@ final class AppModel: ObservableObject {
         var icon: String {
             switch self {
             case .library: return "square.grid.2x2"
+            case .catalog: return "sparkles.rectangle.stack"
             case .stores: return "storefront"
             case .runtimes: return "shippingbox"
             case .recipes: return "book.closed"
@@ -37,7 +40,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    @Published var section: Section = .library
+    @Published var section: Section = .catalog
     @Published var bottles: [Bottle] = []
     @Published var runtimes: [WineRuntime] = []
     @Published var recipes: [Recipe] = []
@@ -57,6 +60,20 @@ final class AppModel: ObservableObject {
     @Published var metalEngineProgress: Double?
     @Published var metalEngineMessage = ""
     @Published var metalEngineInstalled = false
+    @Published var catalogSearch = ""
+    @Published var isSettingUp = false
+    @Published var setupProgress: Double = 0
+    @Published var setupMessage = ""
+    @Published var setupError: String?
+    @Published var doctorFixMessage = ""
+
+    var catalogSetupNeeded: Bool {
+        runtimes.isEmpty || steamBottle == nil || !metalEngineInstalled
+    }
+
+    func catalogGameInstalled(_ game: CatalogGame) -> Bool {
+        storeGames.contains { $0.appID == game.steamAppID && $0.isInstalled }
+    }
     @Published var microphoneStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .audio)
 
     @Published var scannedGames: [ScannedGame] = []
@@ -287,6 +304,173 @@ final class AppModel: ObservableObject {
         case .restricted: return "Microphone restricted by macOS"
         case .notDetermined: return "Allow Sommelier to use the microphone for in-game voice chat"
         @unknown default: return "Microphone permission unknown"
+        }
+    }
+
+    func applyDoctorFix(_ fix: DoctorFix) {
+        doctorFixMessage = "Running: \(fix.label)…"
+        switch fix.kind {
+        case .installRuntime:
+            installRuntime(RuntimeCatalog.wineDevel1121)
+        case .installSteam:
+            installSteam()
+        case .installMetalEngine:
+            installMetalEngine()
+        case .repairSteam:
+            repairSteam()
+        case .installDXVK:
+            guard let id = fix.bottleID, let bottle = bottles.first(where: { $0.id == id }) else {
+                doctorFixMessage = "Bottle not found."
+                return
+            }
+            installDXVK(for: bottle)
+        case .repairPrefix:
+            guard let id = fix.bottleID,
+                  let bottle = bottles.first(where: { $0.id == id }),
+                  let runtime = runtime(for: bottle) else {
+                doctorFixMessage = "Bottle or runtime not found."
+                return
+            }
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    try self.runner.ensurePrefix(bottle: bottle, runtime: runtime, log: nil)
+                    DispatchQueue.main.async {
+                        self.refresh()
+                        self.doctorFixMessage = "Prefix repaired."
+                    }
+                } catch {
+                    DispatchQueue.main.async { self.doctorFixMessage = self.describe(error) }
+                }
+            }
+        case .removeRecipes:
+            let issues = recipeIssues
+            for issue in issues { try? FileManager.default.removeItem(at: issue.url) }
+            refresh()
+            doctorFixMessage = "Removed \(issues.count) invalid profile file(s)."
+        }
+    }
+
+    func fixAllDoctorProblems() {
+        let fixes = doctorReport?.checks.compactMap(\.fix) ?? []
+        guard !fixes.isEmpty else { return }
+        let setupKinds: Set<DoctorFix.Kind> = [.installRuntime, .installSteam, .installMetalEngine]
+        if fixes.contains(where: { setupKinds.contains($0.kind) }) {
+            setUpEverything()
+        }
+        for fix in fixes where !setupKinds.contains(fix.kind) {
+            applyDoctorFix(fix)
+        }
+    }
+
+    func setUpEverything() {
+        guard !isSettingUp else { return }
+        isSettingUp = true
+        setupProgress = 0
+        setupError = nil
+        setupMessage = "Checking your Mac…"
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                var runtime = self.runtimesManager.defaultRuntime()
+                if runtime == nil {
+                    self.updateSetup(0.03, "Installing the Wine runtime…")
+                    runtime = try self.runtimesManager.install(RuntimeCatalog.wineDevel1121, progress: { update in
+                        let fraction = update.download?.fraction ?? 0
+                        self.updateSetup(0.03 + fraction * 0.12, update.message)
+                    }, log: { self.updateSetup(nil, $0) })
+                }
+                guard let runtime else {
+                    throw SommelierError.runtimeNotInstalled("Wine runtime")
+                }
+
+                self.updateSetup(0.18, "Preparing Steam…")
+                var bottle = self.store.list().first { $0.store == .steam }
+                let steamExists = bottle.map {
+                    FileManager.default.fileExists(atPath: $0.prefixURL.appendingPathComponent("drive_c/Program Files (x86)/Steam/Steam.exe").path)
+                } ?? false
+                if bottle == nil || !steamExists {
+                    bottle = try self.storeManager.install(.steam, runtime: runtime, progress: { update in
+                        let fraction = update.fraction ?? 0
+                        self.updateSetup(0.18 + fraction * 0.55, update.message)
+                    }, log: { self.updateSetup(nil, $0) })
+                }
+
+                self.updateSetup(0.78, "Installing the Metal Engine (DXMT)…")
+                if !GraphicsEngineManager().isInstalled() {
+                    _ = try GraphicsEngineManager().install(progress: { update in
+                        let fraction = update.fraction ?? 0
+                        self.updateSetup(0.78 + fraction * 0.2, update.message)
+                    }, log: { self.updateSetup(nil, $0) })
+                }
+
+                if var bottle {
+                    bottle.runtimeID = GraphicsEngineManager.engineID
+                    bottle.renderer = .dxmt
+                    try self.store.save(bottle)
+                }
+
+                DispatchQueue.main.async {
+                    self.isSettingUp = false
+                    self.setupProgress = 1
+                    self.setupMessage = "Ready. Sign in to Steam, then install or play a game."
+                    self.refresh()
+                    self.openSteam()
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.isSettingUp = false
+                    self.setupProgress = 0
+                    self.setupError = self.describe(error)
+                    self.setupMessage = "Setup stopped."
+                }
+            }
+        }
+    }
+
+    private func updateSetup(_ fraction: Double?, _ message: String) {
+        DispatchQueue.main.async {
+            if let fraction { self.setupProgress = fraction }
+            let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { self.setupMessage = trimmed }
+        }
+    }
+
+    func playCatalogGame(_ game: CatalogGame) {
+        guard let installed = storeGames.first(where: { $0.appID == game.steamAppID }) else {
+            openSteamPage(game)
+            return
+        }
+        if game.engine == .metal && !steamUsesMetalEngine {
+            if metalEngineInstalled {
+                useMetalEngine()
+            } else {
+                errorMessage = "Run “Set Up Everything” first so R.E.P.O. gets the Metal Engine."
+                return
+            }
+        }
+        playStoreGame(installed)
+    }
+
+    func openSteamPage(_ game: CatalogGame) {
+        guard let bottle = steamBottle, let runtime = runtime(for: bottle) else {
+            errorMessage = "Run “Set Up Everything” first."
+            return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                _ = try self.storeManager.openSteamPage(
+                    appID: game.steamAppID, bottle: bottle, runtime: runtime
+                ) { text in
+                    DispatchQueue.main.async { self.appendLog(text) }
+                }
+                DispatchQueue.main.async {
+                    self.statusMessage = "Opened \(game.title) in Steam"
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.errorMessage = self.describe(error)
+                }
+            }
         }
     }
 

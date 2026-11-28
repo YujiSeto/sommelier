@@ -232,16 +232,6 @@ struct AddGameView: View {
                     .labelsHidden()
                 }
 
-                field("Recipe") {
-                    Picker("", selection: $form.recipeID) {
-                        Text("None").tag("")
-                        ForEach(model.recipes) { recipe in
-                            Text("\(recipe.title) — \(recipe.status.displayName)").tag(recipe.id)
-                        }
-                    }
-                    .labelsHidden()
-                }
-
                 field("Renderer") {
                     Picker("", selection: $form.renderer) {
                         ForEach(Renderer.allCases, id: \.self) { renderer in

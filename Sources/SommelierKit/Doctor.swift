@@ -1,6 +1,29 @@
 import Foundation
 import Metal
 
+/// A concrete repair that the UI can run for a Doctor check.
+public struct DoctorFix: Codable, Hashable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case installRuntime
+        case installSteam
+        case installMetalEngine
+        case repairSteam
+        case installDXVK
+        case repairPrefix
+        case removeRecipes
+    }
+
+    public var kind: Kind
+    public var bottleID: String?
+    public var label: String
+
+    public init(kind: Kind, bottleID: String? = nil, label: String) {
+        self.kind = kind
+        self.bottleID = bottleID
+        self.label = label
+    }
+}
+
 public struct DoctorCheck: Identifiable, Hashable, Codable, Sendable {
     public enum Status: String, Codable, Sendable {
         case ok
@@ -23,12 +46,14 @@ public struct DoctorCheck: Identifiable, Hashable, Codable, Sendable {
     public var status: Status
     public var detail: String
     public var suggestion: String?
+    public var fix: DoctorFix?
 
-    public init(name: String, status: Status, detail: String, suggestion: String? = nil) {
+    public init(name: String, status: Status, detail: String, suggestion: String? = nil, fix: DoctorFix? = nil) {
         self.name = name
         self.status = status
         self.detail = detail
         self.suggestion = suggestion
+        self.fix = fix
     }
 }
 
@@ -121,7 +146,8 @@ public final class Doctor {
                 name: "Wine runtime",
                 status: .failure,
                 detail: "None installed",
-                suggestion: "Run: sommelier runtimes install latest   (downloads Wine 11.21, ~226 MB)"
+                suggestion: "One click installs Wine 11.21 (~226 MB).",
+                fix: DoctorFix(kind: .installRuntime, label: "Install Wine")
             ))
         } else {
             let names = installed.map { "\($0.displayName) [\($0.id)]" }.joined(separator: ", ")
@@ -134,6 +160,82 @@ public final class Doctor {
             status: .info,
             detail: bottleCount == 0 ? "No bottles yet" : "\(bottleCount) bottle\(bottleCount == 1 ? "" : "s")"
         ))
+
+        let storeBottle = bottles.list().first { $0.store == .steam }
+        if let storeBottle {
+            let steamExe = storeBottle.prefixURL
+                .appendingPathComponent("drive_c/Program Files (x86)/Steam/Steam.exe")
+            if FileManager.default.fileExists(atPath: steamExe.path) {
+                checks.append(DoctorCheck(
+                    name: "Steam",
+                    status: .ok,
+                    detail: "Installed in bottle [\(storeBottle.id)]"
+                ))
+            } else {
+                checks.append(DoctorCheck(
+                    name: "Steam",
+                    status: .failure,
+                    detail: "The Steam bottle exists but Steam.exe is missing",
+                    suggestion: "Repair reinstalls the Windows Steam client into the existing bottle.",
+                    fix: DoctorFix(kind: .repairSteam, label: "Repair Steam")
+                ))
+            }
+        } else {
+            checks.append(DoctorCheck(
+                name: "Steam",
+                status: .warning,
+                detail: "Not installed",
+                suggestion: "One click installs the Windows Steam client; you sign in afterwards.",
+                fix: DoctorFix(kind: .installSteam, label: "Install Steam")
+            ))
+        }
+
+        if GraphicsEngineManager().isInstalled() {
+            checks.append(DoctorCheck(
+                name: "Metal Engine (DXMT)",
+                status: .ok,
+                detail: "Installed — used by Unity 6 / Direct3D 11.1 games"
+            ))
+        } else {
+            checks.append(DoctorCheck(
+                name: "Metal Engine (DXMT)",
+                status: .warning,
+                detail: "Not installed",
+                suggestion: "Needed by R.E.P.O. and other Unity 6 games. One click (~280 MB).",
+                fix: DoctorFix(kind: .installMetalEngine, label: "Install Metal Engine")
+            ))
+        }
+
+        for bottle in bottles.list() {
+            if !FileManager.default.fileExists(atPath: bottle.prefixURL.path) {
+                checks.append(DoctorCheck(
+                    name: "Bottle [\(bottle.id)]",
+                    status: .failure,
+                    detail: "The Wine prefix is missing",
+                    suggestion: "Create a fresh prefix for this bottle.",
+                    fix: DoctorFix(kind: .repairPrefix, bottleID: bottle.id, label: "Repair prefix")
+                ))
+            } else if bottle.renderer == .dxvk, !ComponentInstaller().isInstalled(ComponentCatalog.dxvkMacOS, in: bottle) {
+                checks.append(DoctorCheck(
+                    name: "DXVK [\(bottle.id)]",
+                    status: .warning,
+                    detail: "Renderer is DXVK but DXVK is not installed",
+                    suggestion: "Install the DXVK component into this bottle.",
+                    fix: DoctorFix(kind: .installDXVK, bottleID: bottle.id, label: "Install DXVK")
+                ))
+            }
+        }
+
+        let recipeIssues = RecipeStore().load().issues
+        if !recipeIssues.isEmpty {
+            checks.append(DoctorCheck(
+                name: "Game profiles",
+                status: .warning,
+                detail: "\(recipeIssues.count) invalid profile file(s) ignored",
+                suggestion: "Remove the invalid files. Compatibility is applied automatically otherwise.",
+                fix: DoctorFix(kind: .removeRecipes, label: "Remove invalid files")
+            ))
+        }
 
         let missing = WinetricksManager.missingOptionalTools()
         if missing.isEmpty {

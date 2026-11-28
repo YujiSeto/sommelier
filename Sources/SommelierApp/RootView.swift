@@ -34,6 +34,8 @@ struct RootView: View {
         switch model.section {
         case .library:
             LibraryView()
+        case .catalog:
+            CatalogView()
         case .stores:
             StoresView()
         case .runtimes:
@@ -75,7 +77,7 @@ struct SidebarView: View {
             .padding(.top, 14)
             .padding(.bottom, 14)
 
-            ForEach(AppModel.Section.allCases) { section in
+            ForEach(AppModel.Section.allCases.filter { $0 != .recipes }) { section in
                 Button {
                     model.section = section
                 } label: {

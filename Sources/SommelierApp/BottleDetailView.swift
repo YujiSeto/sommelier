@@ -168,14 +168,10 @@ struct BottleDetailView: View {
                     .labelsHidden()
                 }
                 GridRow {
-                    Text("Recipe").font(.caption).foregroundStyle(Theme.subtle)
-                    Picker("Recipe", selection: recipeBinding) {
-                        Text("None").tag("")
-                        ForEach(model.recipes) { recipe in
-                            Text("\(recipe.title) — \(recipe.status.displayName)").tag(recipe.id)
-                        }
-                    }
-                    .labelsHidden()
+                    Text("Compatibility").font(.caption).foregroundStyle(Theme.subtle)
+                    Text("Automatic — Sommelier applies the settings this game needs.")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.subtle)
                 }
                 GridRow {
                     Text("Renderer").font(.caption).foregroundStyle(Theme.subtle)

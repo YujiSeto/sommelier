@@ -220,6 +220,16 @@ patched Wine loads DXMT instead of WineD3D. The same Steam prefix is reused, so
 the store client and game installs do not move. This path was verified with
 R.E.P.O. under Steam (feature level 11_1, Steamworks initialized).
 
+The app opens on a **Catalog** of provenance-labelled tested games. The catalog
+is deliberately small; community entries link to the CC0 Highball database, and
+only R.E.P.O. is marked verified by Sommelier. A single “Set Up Everything”
+flow chains the Wine runtime, Steam install and Metal Engine install, then opens
+Steam; per-game Play starts Steam from Sommelier so the microphone permission
+applies. Doctor checks carry concrete `DoctorFix` actions (install/repair
+runtime, Steam, engine, prefix, DXVK; remove invalid profile files). Recipes are
+an internal compatibility mechanism and are no longer exposed in navigation or
+forms.
+
 `launchUI` appends `steam://open/main` on every Steam launch, which reopens the
 main window even when the client is already running in the Windows tray;
 `restartUI` quits the client first for the rare case where the window is stuck.
@@ -272,7 +282,7 @@ and never throws into the game path; logging failures are ignored by design.
 
 XCTest needs a full Xcode installation; Sommelier is built with the Command Line
 Tools. `sommelier-tests` is therefore a plain executable with a tiny assertion
-harness (114 checks): hashing, parsing, recipe validation/override, bottle CRUD,
+harness (119 checks): hashing, parsing, recipe validation/override, bottle CRUD,
 runtime discovery, environment composition, DXVK detection, executable ranking,
 logs and Doctor. It runs offline and in CI:
 

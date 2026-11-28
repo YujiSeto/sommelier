@@ -600,6 +600,18 @@ test("Metal engine layout exposes its root") {
     checkEqual(runtime.graphicsEngineRoot?.lastPathComponent, "engine-layout", "engine root")
 }
 
+test("Tested catalog has a verified R.E.P.O. entry") {
+    check(GameCatalog.games.contains { $0.steamAppID == "3241660" && $0.status == .verified }, "R.E.P.O. verified")
+    check(GameCatalog.games.allSatisfy { !$0.steamAppID.isEmpty && $0.engine == .metal }, "catalog entries are DXMT")
+    checkEqual(GameCatalog.games.count, 6, "catalog size")
+}
+
+test("Doctor fixes are actionable") {
+    let fix = DoctorFix(kind: .installMetalEngine, label: "Install Metal Engine")
+    checkEqual(fix.label, "Install Metal Engine", "fix label")
+    check(fix.kind == .installMetalEngine, "fix kind")
+}
+
 test("Info.plist declares microphone usage") {
     let url = repoRoot.appendingPathComponent("packaging/Info.plist")
     let text = String(data: try Data(contentsOf: url), encoding: .utf8) ?? ""

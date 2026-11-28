@@ -129,6 +129,11 @@ running in the Windows tray after its window is closed. `Open Steam` now uses
 Steam** in the Stores tab (this quits Steam and starts it again; an in-progress
 game or download will be interrupted and resumed).
 
+**What is a recipe? Do I need to choose one?** No. Recipes are Sommelier's
+internal per-game compatibility settings (DLL overrides, components, Windows
+tweaks). The app applies them automatically; the Recipes tab was removed in
+0.5.0 so you never have to manage them.
+
 **Microphone/voice chat does not work.** Open **Stores → Allow Microphone** and
 grant Sommelier in the macOS prompt. Then press **Restart Steam** in Sommelier
 (not from a terminal) so the game is a child of the permission-holding app. In

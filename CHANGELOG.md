@@ -4,6 +4,29 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] — 2026-11-28
+
+### Added
+
+- **Catalog** tab with a small, provenance-labelled tested-games list:
+  R.E.P.O. (verified here), plus community-tested Lethal Company, Among Us,
+  Hades II, Balatro and Vampire Survivors from the CC0 Highball database.
+- **One-button “Set Up Everything”**: installs the Wine runtime, the Windows
+  Steam client and the Metal Engine (DXMT) in one sequence, then opens Steam.
+  Steam sign-in is the only manual step.
+- **Doctor fixes**: red items now carry a Fix button (install Wine/Steam/Metal
+  Engine, repair Steam, repair a prefix, install DXVK, remove invalid profile
+  files) and a **Fix All** action.
+- **Recipes are gone from the UI.** Compatibility is applied automatically;
+  users never have to pick or understand a recipe. The Add Game form and bottle
+  detail show “Automatic” instead.
+
+### Changed
+
+- Sommelier opens on **Catalog** by default, so a new user sees the setup button
+  and tested games first.
+- 119 offline tests.
+
 ## [0.4.1] — 2026-11-28
 
 ### Fixed

@@ -497,6 +497,35 @@ public final class StoreManager {
         )
     }
 
+    /// Opens a Steam store/install page. Starts Steam if it is not running, or
+    /// forwards the URL to the running client.
+    public func openSteamPage(
+        appID: String,
+        bottle: Bottle,
+        runtime: WineRuntime,
+        onOutput: ((String) -> Void)? = nil
+    ) throws -> WineRunner.RunningGame {
+        guard bottle.store == .steam else {
+            throw SommelierError.io("This is not a Steam bottle.")
+        }
+        try prepareSteam(bottle: bottle, runtime: runtime, log: onOutput)
+        let executable = URL(fileURLWithPath: bottle.game.executablePath)
+        guard FileManager.default.fileExists(atPath: executable.path) else {
+            throw SommelierError.invalidExecutable(executable.path)
+        }
+        var arguments = bottle.game.arguments
+        if !arguments.contains("-no-cef-sandbox") {
+            arguments.append("-no-cef-sandbox")
+        }
+        arguments.append("steam://store/\(appID)")
+        return try runner.run(
+            bottle: bottle,
+            executable: executable,
+            arguments: arguments,
+            onOutput: onOutput
+        )
+    }
+
     /// Quits the store client and starts it again. This is the reliable escape
     /// hatch when Steam is running without a visible window.
     public func restartUI(
