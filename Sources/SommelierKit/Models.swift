@@ -69,6 +69,15 @@ public struct WineRuntime: Codable, Identifiable, Hashable, Sendable {
         URL(fileURLWithPath: installPath, isDirectory: true)
     }
 
+    /// Root of a Highball-style graphics engine, when this runtime is one.
+    /// Layout: `<root>/engine` (Wine), `<root>/frameworks`, `<root>/renderers/dxmt/wine`.
+    public var graphicsEngineRoot: URL? {
+        let root = installURL.deletingLastPathComponent()
+        let overlay = root.appendingPathComponent("renderers/dxmt/wine", isDirectory: true)
+        guard FileManager.default.fileExists(atPath: overlay.path) else { return nil }
+        return root
+    }
+
     /// The real Wine loader inside this installation.
     ///
     /// Gcenx builds ship as `Wine Devel.app/Contents/Resources/wine/bin/wine`;
@@ -122,6 +131,7 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     case auto
     case wined3d
     case dxvk
+    case dxmt
     case d3dmetal
 
     public var displayName: String {
@@ -129,6 +139,7 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
         case .auto: return "Automatic"
         case .wined3d: return "WineD3D (OpenGL)"
         case .dxvk: return "DXVK (Vulkan → Metal)"
+        case .dxmt: return "DXMT (Direct3D 11 → Metal)"
         case .d3dmetal: return "D3DMetal (GPTK)"
         }
     }
@@ -141,6 +152,8 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
             return "Wine's built-in Direct3D → OpenGL layer. The most compatible fallback, but slow."
         case .dxvk:
             return "Translates Direct3D 10/11 to Vulkan, then MoltenVK to Metal. Best free performance; Direct3D 9 falls back to WineD3D."
+        case .dxmt:
+            return "Direct3D 10/11 straight to Metal through the Metal Engine. Required by Unity 6 games that ask for feature level 11_1, which DXVK cannot provide on MoltenVK."
         case .d3dmetal:
             return "Apple's D3DMetal from the Game Porting Toolkit. Requires a GPTK runtime you installed from Apple."
         }

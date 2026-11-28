@@ -57,6 +57,8 @@ struct CLI {
                 return try winetricksCommand(args)
             case "store", "stores":
                 return try storeCommand(Array(args.positional.dropFirst()), args)
+            case "graphics", "engine":
+                return try graphicsCommand(Array(args.positional.dropFirst()), args)
             case "update":
                 return try updateCommand(Array(args.positional.dropFirst()), args)
             case "selftest":
@@ -624,6 +626,42 @@ struct CLI {
 
     // MARK: - stores
 
+
+    // MARK: - graphics engine
+
+    private func graphicsCommand(_ subcommands: [String], _ args: Arguments) throws -> Int32 {
+        let action = subcommands.first ?? "status"
+        let manager = GraphicsEngineManager()
+        switch action {
+        case "status":
+            if let runtime = manager.installedRuntime() {
+                print("Metal Engine (DXMT): installed")
+                print("  runtime: \(runtime.id) (\(runtime.version))")
+                print("  path:    \(runtime.installPath)")
+            } else {
+                print("Metal Engine (DXMT): not installed")
+            }
+            return 0
+        case "install":
+            let runtime = try manager.install(progress: { update in
+                if let fraction = update.fraction {
+                    print(String(format: "  %@ %.0f%%", update.message, fraction * 100))
+                } else {
+                    print("  \(update.message)")
+                }
+            }, log: { line in
+                let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { print(trimmed) }
+            })
+            print("Installed \(runtime.displayName) (\(runtime.id)).")
+            print("Use it from Stores, or set the Steam bottle's renderer to dxmt.")
+            return 0
+        default:
+            Terminal.error("unknown graphics action '\(action)'. Use status or install.")
+            return 2
+        }
+    }
+
     private func storeCommand(_ subcommands: [String], _ args: Arguments) throws -> Int32 {
         let action = subcommands.first ?? "list"
         switch action {
@@ -976,6 +1014,10 @@ struct CLI {
           sommelier recipes list
           sommelier recipes show <id>
           sommelier recipes validate [file…]
+
+        \(Terminal.bold("GRAPHICS ENGINE"))
+          sommelier graphics status
+          sommelier graphics install             Wine 10 + DXMT for Unity 6/D3D11.1 games
 
         \(Terminal.bold("UPDATES"))
           sommelier update check [--json]

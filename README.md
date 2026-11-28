@@ -10,14 +10,14 @@ games that never got a macOS build. (It is unrelated to Google's Chrome OS
 
 <p align="center"><img src="docs/icon.png" width="120" alt="Sommelier icon"></p>
 
-> **Status: 0.3.2, early.** Developed and verified on an M5 Pro (24 GB) running
+> **Status: 0.4.0, early.** Developed and verified on an M5 Pro (24 GB) running
 > macOS 27.0.1 with Wine 11.21: runtime installation, prefix creation, launching
 > a real Windows PE, DXVK installation, recipe application, the CLI/GUI, the
 > **Steam store bottle** (install → patched CEF UI → login window), and the new
 > **release/update system** (GitHub Releases, notifications, checksum-verified
 > self-update) all work end-to-end. Signing in and downloading a Steam game still
 > needs a real account, so that last step is yours to confirm. 0.3.1 makes an
-> interrupted Steam first-run self-healing and a reliable "Open/Restart Steam". The next milestone is the one-app
+> interrupted Steam first-run self-healing, a reliable "Open/Restart Steam", and an optional **Metal Engine (DXMT)** for Unity 6 / Direct3D 11.1 games such as R.E.P.O. The next milestone is the one-app
 > direct-download flow; see the roadmap.
 
 ## Why this exists

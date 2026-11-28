@@ -9,6 +9,9 @@ struct StoresView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 steamCard
+                if model.steamBottle != nil {
+                    metalEngineCard
+                }
                 plannedStores
                 howItWorks
             }
@@ -79,6 +82,101 @@ struct StoresView: View {
                             .font(.caption)
                             .foregroundStyle(.orange)
                     }
+                }
+            }
+        }
+    }
+
+
+    private var metalEngineCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: "memorychip.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Theme.accent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Graphics engine")
+                            .font(.system(.headline, design: .rounded))
+                        Text("Direct3D 11 → Metal for Unity 6 games such as R.E.P.O.")
+                            .font(.caption2)
+                            .foregroundStyle(Theme.subtle)
+                    }
+                    Spacer()
+                    if model.metalEngineInstalled {
+                        Text(model.steamUsesMetalEngine ? "DXMT ACTIVE" : "INSTALLED")
+                            .font(.system(size: 8, weight: .bold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Color.green.opacity(0.15)))
+                            .foregroundStyle(.green)
+                    }
+                }
+
+                if model.metalEngineInstalled {
+                    if model.steamUsesMetalEngine {
+                        Text("Steam is set to DXMT. If you changed engines while Steam was open, restart it once so the game inherits DXMT.")
+                            .font(.caption)
+                            .foregroundStyle(Theme.subtle)
+                        HStack(spacing: 10) {
+                            Button {
+                                model.restartSteam()
+                            } label: {
+                                Label("Restart Steam", systemImage: "arrow.clockwise")
+                            }
+                            .buttonStyle(.bordered)
+                            .font(.caption)
+                            Text("Then launch the game from Steam.")
+                                .font(.caption2)
+                                .foregroundStyle(Theme.subtle)
+                        }
+                    } else {
+                        Text("The Metal engine is installed but the Steam bottle is still on the standard Wine engine. Switch it for Direct3D 11.1 games.")
+                            .font(.caption)
+                            .foregroundStyle(Theme.subtle)
+                        Button {
+                            model.useMetalEngine()
+                        } label: {
+                            Label("Use Metal Engine (DXMT)", systemImage: "bolt.fill")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .font(.caption)
+                    }
+                } else {
+                    Text("R.E.P.O. and other Unity 6 games ask for Direct3D 11.1. DXVK cannot provide that on MoltenVK; this one-time 280 MB download installs the patched Wine + DXMT engine that can. Steam, your games and saves stay where they are.")
+                        .font(.caption)
+                        .foregroundStyle(Theme.subtle)
+                    HStack(spacing: 10) {
+                        Button {
+                            model.installMetalEngine()
+                        } label: {
+                            Label("Install Metal Engine (≈280 MB)", systemImage: "arrow.down.circle")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .font(.caption)
+                        .disabled(model.installingMetalEngine)
+                        Text("One time; no second Steam.")
+                            .font(.caption2)
+                            .foregroundStyle(Theme.subtle)
+                    }
+                }
+
+                if model.installingMetalEngine {
+                    if let fraction = model.metalEngineProgress {
+                        ProgressView(value: fraction)
+                            .progressViewStyle(.linear)
+                    } else {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                    Text(model.metalEngineMessage)
+                        .font(.caption2)
+                        .foregroundStyle(Theme.subtle)
+                        .lineLimit(2)
+                } else if !model.metalEngineMessage.isEmpty {
+                    Text(model.metalEngineMessage)
+                        .font(.caption2)
+                        .foregroundStyle(Theme.subtle)
                 }
             }
         }

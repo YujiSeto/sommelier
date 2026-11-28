@@ -213,6 +213,21 @@ public final class WineRunner {
         case .wined3d:
             overrides["d3d10core"] = "builtin"
             overrides["d3d11"] = "builtin"
+        case .dxmt:
+            // Highball's patched Wine reads WINEDLLPATH_PREPEND and loads the
+            // DXMT overlay (D3D11 -> Metal) from the graphics engine.
+            if let root = runtime.graphicsEngineRoot {
+                let frameworks = root.appendingPathComponent("frameworks").path
+                env["WINEDLLPATH_PREPEND"] = root.appendingPathComponent("renderers/dxmt/wine").path
+                env["DYLD_FALLBACK_LIBRARY_PATH"] = "\(frameworks):\(frameworks)/GStreamer.framework/Versions/1.0/lib"
+                env["DYLD_FALLBACK_FRAMEWORK_PATH"] = frameworks
+                env["GST_PLUGIN_PATH"] = "\(frameworks)/GStreamer.framework/Versions/1.0/lib/gstreamer-1.0"
+                env["WINEDEBUG"] = debug ? "warn+all" : "fixme-all"
+                env["MVK_CONFIG_LOG_LEVEL"] = "0"
+            } else {
+                overrides["d3d10core"] = "builtin"
+                overrides["d3d11"] = "builtin"
+            }
         case .d3dmetal:
             // D3DMetal ships inside GPTK and installs its own overrides.
             break

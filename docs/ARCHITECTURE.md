@@ -212,6 +212,14 @@ exists. Playing a game runs `Steam.exe -applaunch <appid>`: Steam stays the
 owner of DRM, updates, DLC and the Steam API, so Sommelier does not need to
 find or guess the game's executable.
 
+For Direct3D 11.1 titles (Unity 6), the optional **Metal Engine** installs a
+pinned Wine 10.0 (Sikarugir) runtime plus the DXMT overlay under
+`runtimes/highball-r30/{engine,frameworks,renderers}`. The `dxmt` renderer sets
+`WINEDLLPATH_PREPEND` to the overlay and the engine's frameworks, and the
+patched Wine loads DXMT instead of WineD3D. The same Steam prefix is reused, so
+the store client and game installs do not move. This path was verified with
+R.E.P.O. under Steam (feature level 11_1, Steamworks initialized).
+
 `launchUI` appends `steam://open/main` on every Steam launch, which reopens the
 main window even when the client is already running in the Windows tray;
 `restartUI` quits the client first for the rare case where the window is stuck.
@@ -264,7 +272,7 @@ and never throws into the game path; logging failures are ignored by design.
 
 XCTest needs a full Xcode installation; Sommelier is built with the Command Line
 Tools. `sommelier-tests` is therefore a plain executable with a tiny assertion
-harness (110 checks): hashing, parsing, recipe validation/override, bottle CRUD,
+harness (113 checks): hashing, parsing, recipe validation/override, bottle CRUD,
 runtime discovery, environment composition, DXVK detection, executable ranking,
 logs and Doctor. It runs offline and in CI:
 

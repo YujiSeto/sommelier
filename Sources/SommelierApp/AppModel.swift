@@ -52,6 +52,10 @@ final class AppModel: ObservableObject {
     @Published var installProgress: Double = 0
     @Published var installMessage: String = ""
     @Published var installingDXVKFor: String?
+    @Published var installingMetalEngine = false
+    @Published var metalEngineProgress: Double?
+    @Published var metalEngineMessage = ""
+    @Published var metalEngineInstalled = false
 
     @Published var scannedGames: [ScannedGame] = []
     @Published var isScanning = false
@@ -247,6 +251,74 @@ final class AppModel: ObservableObject {
         runtimes.first { $0.id == bottle.runtimeID }
     }
 
+    var steamUsesMetalEngine: Bool {
+        guard let bottle = steamBottle else { return false }
+        return bottle.runtimeID == GraphicsEngineManager.engineID && bottle.renderer == .dxmt
+    }
+
+    func useMetalEngine() {
+        guard let runtime = runtimes.first(where: { $0.id == GraphicsEngineManager.engineID }) else {
+            errorMessage = "Install the Metal engine first."
+            return
+        }
+        guard var bottle = steamBottle else { return }
+        bottle.runtimeID = runtime.id
+        bottle.renderer = .dxmt
+        do {
+            try store.save(bottle)
+            refresh()
+            metalEngineMessage = "Steam now uses DXMT. Restart Steam to apply it."
+            statusMessage = "Metal engine selected for Steam"
+        } catch {
+            errorMessage = describe(error)
+        }
+    }
+
+    func installMetalEngine() {
+        guard !installingMetalEngine else { return }
+        installingMetalEngine = true
+        metalEngineProgress = 0
+        metalEngineMessage = "Starting Metal engine download…"
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let manager = GraphicsEngineManager()
+                let runtime = try manager.install(progress: { update in
+                    DispatchQueue.main.async {
+                        self.metalEngineProgress = update.fraction
+                        self.metalEngineMessage = update.message
+                    }
+                }, log: { line in
+                    DispatchQueue.main.async {
+                        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !trimmed.isEmpty { self.metalEngineMessage = trimmed }
+                    }
+                })
+                DispatchQueue.main.async {
+                    var bottle = self.steamBottle
+                    if bottle != nil {
+                        bottle!.runtimeID = runtime.id
+                        bottle!.renderer = .dxmt
+                        try? self.store.save(bottle!)
+                    }
+                    self.installingMetalEngine = false
+                    self.metalEngineProgress = nil
+                    self.metalEngineInstalled = true
+                    self.refresh()
+                    self.metalEngineMessage = "Metal engine installed. Restart Steam, then launch the game."
+                    self.statusMessage = "Metal engine (DXMT) ready"
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.installingMetalEngine = false
+                    self.metalEngineProgress = nil
+                    self.metalEngineMessage = ""
+                    self.errorMessage = self.describe(error)
+                }
+            }
+        }
+    }
+
     func recipe(for bottle: Bottle) -> Recipe? {
         guard let id = bottle.recipeID else { return nil }
         return recipes.first { $0.id == id }
@@ -261,6 +333,7 @@ final class AppModel: ObservableObject {
     func refresh() {
         bottles = store.list()
         runtimes = runtimesManager.installed()
+        metalEngineInstalled = GraphicsEngineManager().isInstalled()
         let loaded = recipeStore.load()
         recipes = loaded.recipes
         recipeIssues = loaded.issues

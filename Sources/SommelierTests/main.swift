@@ -584,6 +584,22 @@ test("Update repository and installer script are sane") {
     check(script.contains("/usr/bin/open \"$TARGET\""), "relaunches")
 }
 
+test("DXMT renderer is exposed for Unity 6 games") {
+    checkEqual(Renderer.dxmt.displayName, "DXMT (Direct3D 11 → Metal)", "DXMT label")
+    check(Renderer.dxmt.explanation.contains("11_1"), "explains feature level 11_1")
+}
+
+test("Metal engine layout exposes its root") {
+    let root = sandbox.appendingPathComponent("engine-layout")
+    try FileManager.default.createDirectory(at: root.appendingPathComponent("engine/bin"), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: root.appendingPathComponent("renderers/dxmt/wine"), withIntermediateDirectories: true)
+    let runtime = WineRuntime(
+        id: "test-engine", displayName: "Test engine", version: "10.0",
+        kind: .custom, arch: .x86_64, installPath: root.appendingPathComponent("engine").path
+    )
+    checkEqual(runtime.graphicsEngineRoot?.lastPathComponent, "engine-layout", "engine root")
+}
+
 test("Version constant matches the bundle manifest") {
     let url = repoRoot.appendingPathComponent("packaging/Info.plist")
     let data = try Data(contentsOf: url)

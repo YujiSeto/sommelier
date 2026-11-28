@@ -129,6 +129,21 @@ running in the Windows tray after its window is closed. `Open Steam` now uses
 Steam** in the Stores tab (this quits Steam and starts it again; an in-progress
 game or download will be interrupted and resumed).
 
+**A Unity game says "Failed to initialize graphics" / "DirectX 11".** Unity 6
+titles can require Direct3D 11 feature level 11_1, which DXVK cannot provide on
+MoltenVK. Open **Stores → Graphics engine → Install Metal Engine** (one-time
+~280 MB), let it switch the Steam bottle to DXMT, restart Steam, then launch the
+game. R.E.P.O. is verified with this engine.
+
+**Steam shows "Cloud Out of Date" after switching engines.** Choose **Play
+anyway**. The saves are local in the bottle and the engine switch does not touch
+them; Steam only cannot upload the newest save yet.
+
+**The Metal engine download fails or is interrupted.** Run
+`sommelier graphics install` again; downloads are checksum-verified and resume
+from the cached components. The engine lives at
+`~/Library/Application Support/Sommelier/runtimes/highball-r30`.
+
 **"Steam is not compatible" after install.** Do not double-click `Steam.exe` in
 Finder: it is a Windows program and macOS will refuse it. Open Sommelier →
 **Stores → Open Steam**. If the *install* stopped early, 0.3.1 detects the

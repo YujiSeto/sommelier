@@ -4,6 +4,37 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] — 2026-11-28
+
+### Added
+
+- **Metal Engine (DXMT)** for games that need Direct3D 11 feature level 11_1
+  (Unity 6 titles such as R.E.P.O.). It is a one-time ~280 MB download of the
+  pinned Wine 10.0 (Sikarugir) + DXMT r30 engine, installed under
+  `runtimes/highball-r30`; it reuses the existing Steam bottle, so there is no
+  second Steam and no second game install.
+- A **Graphics engine** card in Stores: install, switch the Steam bottle to
+  DXMT, progress and errors, and a Restart Steam shortcut.
+- `sommelier graphics install|status` for the same engine from the CLI.
+- The `dxmt` renderer in the bottle model and runner, using the engine's
+  `WINEDLLPATH_PREPEND` overlay, frameworks and DXMT `winemetal` layer.
+
+### Verified
+
+- **R.E.P.O.** rendered at 1800×1169 through Steam under Wine 10 + DXMT
+  (Steamworks initialized; DXMT reports maximum feature level 11_1).
+- The engine was tested against an APFS clone of the real Steam prefix before
+  switching the live bottle.
+- The one-time installer was exercised end-to-end in a clean Sommelier home.
+
+### Notes
+
+- Steam's "Cloud Out of Date" dialog can appear after switching engines. Choose
+  **Play anyway**; saves are local under the bottle and were not changed.
+- Engine components are upstream builds: Wine (LGPL-2.1+), DXMT (MIT), MoltenVK
+  (Apache-2.0) and the Highball/Sikarugir packaging. See `docs/ENGINE.md`.
+- 113 offline tests.
+
 ## [0.3.2] — 2026-11-28
 
 ### Fixed
