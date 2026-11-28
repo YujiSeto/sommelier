@@ -9,9 +9,9 @@
     <key>CFBundleIdentifier</key>
     <string>com.sommelier.app</string>
     <key>CFBundleVersion</key>
-    <string>6</string>
+    <string>7</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.4.0</string>
+    <string>0.4.1</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleExecutable</key>
@@ -26,6 +26,10 @@
     <true/>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Sommelier needs microphone access so Windows games running in your Steam bottle can use voice chat.</string>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>Sommelier needs audio capture access for voice chat in Windows games running in your Steam bottle.</string>
     <key>NSHumanReadableCopyright</key>
     <string>MIT License · Sommelier contributors</string>
     <key>LSApplicationSupportsSecureRestorableState</key>

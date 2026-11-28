@@ -129,6 +129,19 @@ running in the Windows tray after its window is closed. `Open Steam` now uses
 Steam** in the Stores tab (this quits Steam and starts it again; an in-progress
 game or download will be interrupted and resumed).
 
+**Microphone/voice chat does not work.** Open **Stores → Allow Microphone** and
+grant Sommelier in the macOS prompt. Then press **Restart Steam** in Sommelier
+(not from a terminal) so the game is a child of the permission-holding app. In
+R.E.P.O. enable Voice Chat and select the microphone; Steam's own **Settings →
+Voice** has a microphone test. If Sommelier is not listed, open **System
+Settings → Privacy & Security → Microphone** and enable it.
+
+**A game opens windowed or at a low resolution.** Set the game's own Display
+Mode to **Fullscreen** and its resolution to the Mac's logical native size
+(R.E.P.O.: 1800×1169) rather than a windowed preset. `Alt+Enter`/`F11` often
+toggles fullscreen. As a fallback, Steam launch options can force Unity:
+`-screen-fullscreen 1 -screen-width 1800 -screen-height 1169`.
+
 **A Unity game says "Failed to initialize graphics" / "DirectX 11".** Unity 6
 titles can require Direct3D 11 feature level 11_1, which DXVK cannot provide on
 MoltenVK. Open **Stores → Graphics engine → Install Metal Engine** (one-time

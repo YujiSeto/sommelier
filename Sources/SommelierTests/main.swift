@@ -600,6 +600,12 @@ test("Metal engine layout exposes its root") {
     checkEqual(runtime.graphicsEngineRoot?.lastPathComponent, "engine-layout", "engine root")
 }
 
+test("Info.plist declares microphone usage") {
+    let url = repoRoot.appendingPathComponent("packaging/Info.plist")
+    let text = String(data: try Data(contentsOf: url), encoding: .utf8) ?? ""
+    check(text.contains("NSMicrophoneUsageDescription"), "microphone usage description")
+}
+
 test("Version constant matches the bundle manifest") {
     let url = repoRoot.appendingPathComponent("packaging/Info.plist")
     let data = try Data(contentsOf: url)

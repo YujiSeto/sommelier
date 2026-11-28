@@ -215,6 +215,32 @@ struct StoresView: View {
                 .font(.caption2)
                 .foregroundStyle(.orange.opacity(0.9))
 
+            HStack(spacing: 8) {
+                Image(systemName: model.microphoneStatus == .authorized ? "mic.fill" : "mic.slash.fill")
+                    .foregroundStyle(model.microphoneStatus == .authorized ? .green : .orange)
+                Text(model.microphoneStatusText)
+                    .font(.caption2)
+                    .foregroundStyle(Theme.subtle)
+                Spacer()
+                if model.microphoneStatus == .authorized {
+                    Text("Allowed")
+                        .font(.caption2)
+                        .foregroundStyle(.green)
+                } else if model.microphoneStatus == .notDetermined {
+                    Button("Allow Microphone") { model.requestMicrophoneAccess() }
+                        .font(.caption)
+                        .buttonStyle(.bordered)
+                } else {
+                    Button("Open Microphone Settings") { model.requestMicrophoneAccess() }
+                        .font(.caption)
+                        .buttonStyle(.bordered)
+                }
+            }
+
+            Text("After allowing the microphone, press Restart Steam so the game inherits the permission. In R.E.P.O., enable Voice Chat and set Display Mode to Fullscreen in its own settings (native 1800×1169).")
+                .font(.caption2)
+                .foregroundStyle(Theme.subtle)
+
             Divider()
 
             HStack {

@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import SommelierKit
 import SwiftUI
+import AVFoundation
 
 /// Observable state for the app. All Wine work happens off the main queue; the
 /// model publishes updates back on it.
@@ -56,6 +57,7 @@ final class AppModel: ObservableObject {
     @Published var metalEngineProgress: Double?
     @Published var metalEngineMessage = ""
     @Published var metalEngineInstalled = false
+    @Published var microphoneStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .audio)
 
     @Published var scannedGames: [ScannedGame] = []
     @Published var isScanning = false
@@ -256,6 +258,38 @@ final class AppModel: ObservableObject {
         return bottle.runtimeID == GraphicsEngineManager.engineID && bottle.renderer == .dxmt
     }
 
+    func requestMicrophoneAccess() {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            microphoneStatus = .authorized
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .audio) { granted in
+                DispatchQueue.main.async {
+                    self.microphoneStatus = granted ? .authorized : .denied
+                }
+            }
+        default:
+            microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
+            openMicrophoneSettings()
+        }
+    }
+
+    func openMicrophoneSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    var microphoneStatusText: String {
+        switch microphoneStatus {
+        case .authorized: return "Microphone allowed for voice chat"
+        case .denied: return "Microphone denied — open System Settings, enable Sommelier"
+        case .restricted: return "Microphone restricted by macOS"
+        case .notDetermined: return "Allow Sommelier to use the microphone for in-game voice chat"
+        @unknown default: return "Microphone permission unknown"
+        }
+    }
+
     func useMetalEngine() {
         guard let runtime = runtimes.first(where: { $0.id == GraphicsEngineManager.engineID }) else {
             errorMessage = "Install the Metal engine first."
@@ -334,6 +368,7 @@ final class AppModel: ObservableObject {
         bottles = store.list()
         runtimes = runtimesManager.installed()
         metalEngineInstalled = GraphicsEngineManager().isInstalled()
+        microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
         let loaded = recipeStore.load()
         recipes = loaded.recipes
         recipeIssues = loaded.issues

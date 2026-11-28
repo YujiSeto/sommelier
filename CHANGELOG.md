@@ -4,6 +4,20 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] — 2026-11-28
+
+### Fixed
+
+- **Microphone permission.** The app now declares
+  `NSMicrophoneUsageDescription`/`NSAudioCaptureUsageDescription` and shows an
+  **Allow Microphone** button in Stores. macOS can grant Sommelier access, which
+  its Wine child processes inherit; without the usage key voice chat could never
+  receive audio.
+- **Guidance for fullscreen and voice chat.** The Steam card explains that
+  R.E.P.O. must be set to Fullscreen/native 1800×1169 in its own Display
+  settings, and to enable Voice Chat after restarting Steam.
+- 114 offline tests.
+
 ## [0.4.0] — 2026-11-28
 
 ### Added
