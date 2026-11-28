@@ -1,5 +1,7 @@
 # Sommelier
 
+[Website](https://yujiseto.github.io/sommelier/) · [Latest release](https://github.com/YujiSeto/sommelier/releases/latest) · [Catalog](docs/CATALOG.md) · [Architecture](docs/ARCHITECTURE.md)
+
 **A wine cellar for Windows games on Apple Silicon.**
 
 Sommelier is a native macOS app and CLI that gives every Windows game its own

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sommelier — Windows games on Apple Silicon</title>
+  <meta name="description" content="Sommelier is a free, open-source macOS app that installs Wine, Steam and the Metal Engine (DXMT) for you, then runs Windows games on Apple Silicon.">
+  <meta name="theme-color" content="#0b0908">
+  <link rel="canonical" href="https://yujiseto.github.io/sommelier/">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sommelier — Windows games on Apple Silicon">
+  <meta property="og:description" content="One app installs Wine, Steam and the Metal Engine (DXMT). A tested catalog, a library with covers, and a Doctor that actually fixes things.">
+  <meta property="og:url" content="https://yujiseto.github.io/sommelier/">
+  <meta property="og:image" content="https://yujiseto.github.io/sommelier/assets/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="Sommelier home">
+        <img src="assets/icon.png" alt="" width="30" height="30">
+        <span>Sommelier</span>
+      </a>
+      <button class="menu-button" id="menu-button" aria-label="Open menu" aria-expanded="false">Menu</button>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#catalog">Catalog</a>
+        <a href="#install">Install</a>
+        <a href="#sponsor">Sponsor</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-github" data-github href="https://github.com/YujiSeto/sommelier">GitHub <span aria-hidden="true">↗</span></a>
+        <a class="btn btn-small btn-primary" data-releases href="https://github.com/YujiSeto/sommelier/releases/latest">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="pulse"></span> Free &amp; open source for Apple Silicon</p>
+          <h1>Windows games on your Mac.<br><span>One app sets it up.</span></h1>
+          <p class="lede">Sommelier installs the Wine runtime, Steam and the Metal Engine (DXMT) in one click — then gives you a library with covers, a tested catalog and a Doctor that repairs what breaks.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" data-releases href="https://github.com/YujiSeto/sommelier/releases/latest">Download for macOS</a>
+            <a class="btn btn-ghost" data-github href="https://github.com/YujiSeto/sommelier">View on GitHub</a>
+          </div>
+          <p class="hero-req">Apple Silicon · macOS 14+ · Rosetta 2 · your own Steam account</p>
+        </div>
+        <figure class="hero-shot">
+          <img src="assets/library.jpg" width="1600" height="1105" alt="Sommelier Library showing installed Steam games with app icons, a cover, compatibility and a recommendation for this Mac.">
+          <figcaption>Library with Steam icons, covers, compatibility verdicts and a recommendation for your Mac.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div class="trust">
+      <div class="wrap trust-grid">
+        <div><strong>One button</strong><span>Wine + Steam + DXMT</span></div>
+        <div><strong>Tested catalog</strong><span>with provenance</span></div>
+        <div><strong>Doctor</strong><span>that installs and repairs</span></div>
+        <div><strong>Open source</strong><span>MIT, no ads, no account</span></div>
+      </div>
+    </div>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Everything in one place</p>
+          <h2>A launcher that does the hard part</h2>
+          <p>No terminal archaeology, no second Steam, no manual DLL folders. Sommelier prepares the Windows environment so you can install a game and press Play.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
+            </div>
+            <h3>Set up everything</h3>
+            <p>One sequence installs the Wine runtime, the Windows Steam client and the Metal Engine. Steam sign-in is the only manual step.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12a4 4 0 0 1 3.9 4.9l-.7 3.6a2.5 2.5 0 0 1-4.4 1.2L15 16H9l-1.8 1.7a2.5 2.5 0 0 1-4.4-1.2l-.7-3.6A4 4 0 0 1 6 8Z"/><path d="M8 12h2M9 11v2M15 12h.01M17 12h.01"/></svg>
+            </div>
+            <h3>Steam, once</h3>
+            <p>Sommelier uses one Steam bottle for your library, downloads, updates, Steamworks and multiplayer. No duplicate Steam install.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
+            </div>
+            <h3>Metal Engine (DXMT)</h3>
+            <p>Unity 6 and Direct3D 11.1 games — R.E.P.O. included — run through DXMT, which talks straight to Metal instead of fighting MoltenVK.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
+            <h3>Tested catalog</h3>
+            <p>Every entry shows its verdict and source: verified here or community-tested through the CC0 Highball database. Small and honest, not padded.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-6 6 1.4 1.4 6-6a4 4 0 0 0 5.4-5.4l-2.1 2.1-2.1-2.1 2.1-2.1Z"/></svg>
+            </div>
+            <h3>Doctor that fixes</h3>
+            <p>Red items carry a Fix button: install Wine, Steam or DXMT, repair Steam, repair a prefix, install DXVK, remove broken profile files.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/></svg>
+            </div>
+            <h3>Library with real art</h3>
+            <p>Steam app icons in the list, and covers, screenshots, genres and release details on the right — plus a recommendation tuned to your Mac.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="how">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">From download to first game</p>
+          <h2>Three steps. No drivers to hunt down.</h2>
+        </div>
+        <ol class="steps">
+          <li>
+            <span class="step-number">01</span>
+            <h3>Download Sommelier</h3>
+            <p>Grab the latest release, drag it to Applications, or use the one-line installer. The app is small; engines download on demand.</p>
+          </li>
+          <li>
+            <span class="step-number">02</span>
+            <h3>Press Set Up Everything</h3>
+            <p>Sommelier installs Wine, Steam and the Metal Engine, checks every checksum and switches the Steam bottle to the right renderer.</p>
+          </li>
+          <li>
+            <span class="step-number">03</span>
+            <h3>Sign in and play</h3>
+            <p>Sign in to your own Steam account, install a game, and press Play in Sommelier. The game inherits the microphone permission and the Metal engine.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="catalog">
+      <div class="wrap catalog-grid">
+        <div>
+          <div class="section-head">
+            <p class="eyebrow">Provenance, not hype</p>
+            <h2>Tested games</h2>
+            <p>Every row has a source. <strong>Verified</strong> means we ran it on an Apple Silicon Mac. <strong>Community</strong> means a report from the open Highball database — useful, but not a long-session guarantee.</p>
+          </div>
+
+          <div class="catalog-table" role="table" aria-label="Tested games">
+            <div class="catalog-row catalog-head" role="row">
+              <span role="columnheader">Game</span>
+              <span role="columnheader">Verdict</span>
+              <span role="columnheader">Engine</span>
+              <span role="columnheader">Notes</span>
+            </div>
+            <div class="catalog-row" role="row">
+              <span class="game-name" role="cell">R.E.P.O.</span>
+              <span role="cell"><span class="pill verified">Verified</span></span>
+              <span role="cell">DXMT</span>
+              <span class="game-note" role="cell">1800×1169 through Steam, Steamworks initialized</span>
+            </div>
+            <div class="catalog-row" role="row">
+              <span class="game-name" role="cell">Palworld</span>
+              <span role="cell"><span class="pill community">Community</span></span>
+              <span role="cell">DXMT</span>
+              <span class="game-note" role="cell">Your report: opened and ran on an M5 Pro</span>
+            </div>
+            <div class="catalog-row" role="row">
+              <span class="game-name" role="cell">Lethal Company</span>
+              <span role="cell"><span class="pill community">Community</span></span>
+              <span role="cell">DXMT</span>
+              <span class="game-note" role="cell">Boots with no configuration, ~120 fps on M5</span>
+            </div>
+            <div class="catalog-row" role="row">
+              <span class="game-name" role="cell">Among Us</span>
+              <span role="cell"><span class="pill community">Community</span></span>
+              <span role="cell">DXMT</span>
+              <span class="game-note" role="cell">Perfect in a short session; online play unconfirmed</span>
+            </div>
+            <div class="catalog-row" role="row">
+              <span class="game-name" role="cell">Hades II</span>
+              <span role="cell"><span class="pill community">Community</span></span>
+              <span role="cell">DXMT</span>
+              <span class="game-note" role="cell">Reported working</span>
+            </div>
+            <div class="catalog-row" role="row">
+              <span class="game-name" role="cell">Balatro</span>
+              <span role="cell"><span class="pill community">Community</span></span>
+              <span role="cell">DXMT</span>
+              <span class="game-note" role="cell">Works; a native Mac build also exists</span>
+            </div>
+            <div class="catalog-row" role="row">
+              <span class="game-name" role="cell">Vampire Survivors</span>
+              <span role="cell"><span class="pill community">Community</span></span>
+              <span role="cell">DXMT</span>
+              <span class="game-note" role="cell">Works; a native Mac build also exists</span>
+            </div>
+          </div>
+
+          <p class="small-note">The catalog is intentionally small. New entries are added only with a report and a renderer verdict. <a data-github href="https://github.com/YujiSeto/sommelier/blob/main/docs/CATALOG.md">How the catalog works →</a></p>
+        </div>
+
+        <aside class="catalog-aside">
+          <div class="mini-card">
+            <span class="mini-label">Why DXMT?</span>
+            <h3>Unity 6 needs Direct3D 11.1.</h3>
+            <p>DXVK 1.10 only exposes 11.0, and DXVK 3.x needs geometry shaders MoltenVK does not provide. DXMT translates D3D11 straight to Metal, so games like R.E.P.O. can initialize graphics.</p>
+          </div>
+          <div class="mini-card">
+            <span class="mini-label">Honest limits</span>
+            <h3>Not every game works.</h3>
+            <p>Kernel anti-cheat, some DRM and some engines still fail. Check the catalog and the game’s community reports before buying. Steam is the only store supported today.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="install">
+      <div class="wrap install-grid">
+        <div>
+          <p class="eyebrow">Install</p>
+          <h2>One command, or one download.</h2>
+          <p class="section-lede">The one-line installer downloads the latest signed release, verifies its SHA-256, installs to <code>~/Applications</code>, clears quarantine and opens Sommelier. Prefer a zip or DMG? Use the releases page.</p>
+
+          <div class="code-block">
+            <code id="install-command">curl -fsSL https://raw.githubusercontent.com/YujiSeto/sommelier/main/scripts/install.sh | bash</code>
+            <button class="copy-button" id="copy-button" type="button">Copy</button>
+          </div>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" data-releases href="https://github.com/YujiSeto/sommelier/releases/latest">Download the latest release</a>
+            <a class="btn btn-ghost" data-github href="https://github.com/YujiSeto/sommelier">Read the source</a>
+          </div>
+
+          <ul class="requirements">
+            <li>Apple Silicon (M1–M5)</li>
+            <li>macOS 14 Sonoma or newer</li>
+            <li>Rosetta 2 (macOS prompts)</li>
+            <li>Your own Steam account and games</li>
+          </ul>
+        </div>
+
+        <div class="install-card">
+          <span class="mini-label">What gets installed</span>
+          <ul class="check-list">
+            <li><span>Wine runtime</span><small>Gcenx Wine, ~226 MB</small></li>
+            <li><span>Windows Steam</span><small>~2 GB client download</small></li>
+            <li><span>Metal Engine</span><small>Wine 10 + DXMT, ~280 MB</small></li>
+            <li><span>DXVK</span><small>for compatible Direct3D 10/11 games</small></li>
+          </ul>
+          <p class="small-note">Downloaded on demand, checksum-verified, and stored under <code>~/Library/Application Support/Sommelier</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section sponsor-section" id="sponsor">
+      <div class="wrap">
+        <div class="sponsor-panel">
+          <div class="sponsor-copy">
+            <p class="eyebrow">Support the project</p>
+            <h2>Keep Sommelier free.</h2>
+            <p>Sommelier has no ads, no account and no paid tier. If it saved you a Windows PC, a CrossOver licence or a weekend of Wine debugging, you can support the work.</p>
+            <p class="small-note">Sponsorship pays for test hardware, engine components/provenance work and release maintenance. It does not buy a game compatibility guarantee.</p>
+          </div>
+
+          <div class="sponsor-actions">
+            <a class="btn btn-primary btn-wide" data-sponsors href="https://github.com/sponsors/YujiSeto">
+              <span class="btn-emoji" aria-hidden="true">♥</span> Sponsor on GitHub
+            </a>
+            <a class="btn btn-coffee btn-wide" data-bmc href="#" hidden>
+              <span class="btn-emoji" aria-hidden="true">☕</span> Buy Me a Coffee
+            </a>
+            <a class="btn btn-ghost btn-wide" data-github href="https://github.com/YujiSeto/sommelier">
+              <span aria-hidden="true">★</span> Star the repository
+            </a>
+            <p class="sponsor-note">Other ways to help: report bugs, send compatibility reports, or share Sommelier with a friend.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Questions</p>
+          <h2>Before you install</h2>
+        </div>
+
+        <div class="faq-grid">
+          <details>
+            <summary>Is Sommelier really free?</summary>
+            <p>Yes. The app is MIT-licensed and open source. Wine is LGPL-2.1+ and the optional engine components keep their upstream licences. There is no account, trial or paid tier.</p>
+          </details>
+          <details>
+            <summary>Does it include games?</summary>
+            <p>No. You buy and install games through your own Steam account. Sommelier provides the Windows environment and the launcher.</p>
+          </details>
+          <details>
+            <summary>Which Macs are supported?</summary>
+            <p>Apple Silicon only (M1 through M5), macOS 14 Sonoma or newer. Intel Macs are not a supported target.</p>
+          </details>
+          <details>
+            <summary>Which stores work?</summary>
+            <p>Steam today, including its downloads, updates, Steamworks and multiplayer. Epic Games, GOG and Amazon Games are planned; they are not available yet.</p>
+          </details>
+          <details>
+            <summary>Will every game run?</summary>
+            <p>No. Kernel-level anti-cheat, some DRM and some engines still fail. The catalog labels what is verified, community-tested or untested so you know before buying.</p>
+          </details>
+          <details>
+            <summary>Is it safe?</summary>
+            <p>All engine downloads are HTTPS and checked against pinned SHA-256 hashes; the source is public. The app is currently ad-hoc signed rather than notarized, so the one-line installer clears the quarantine flag. Notarization is planned.</p>
+          </details>
+          <details>
+            <summary>Where are my saves?</summary>
+            <p>Inside the Steam bottle under <code>~/Library/Application Support/Sommelier</code>; Steam Cloud still works. The Metal Engine switch reuses the same bottle and does not move your games.</p>
+          </details>
+          <details>
+            <summary>Why is my microphone not working in a game?</summary>
+            <p>Grant Sommelier microphone access in <strong>Stores → Allow Microphone</strong>, then restart Steam from Sommelier so the game inherits the permission. Voice chat is per-game; check the game’s audio settings.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a class="brand" href="#top">
+          <img src="assets/icon.png" alt="" width="26" height="26">
+          <span>Sommelier</span>
+        </a>
+        <p class="small-note">Windows games on Apple Silicon. Free and open source.</p>
+      </div>
+      <div class="footer-links">
+        <a data-github href="https://github.com/YujiSeto/sommelier">GitHub</a>
+        <a data-releases href="https://github.com/YujiSeto/sommelier/releases/latest">Releases</a>
+        <a href="https://github.com/YujiSeto/sommelier/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+        <a href="https://github.com/YujiSeto/sommelier/blob/main/LICENSE">MIT licence</a>
+        <a data-sponsors href="https://github.com/sponsors/YujiSeto">Sponsor</a>
+      </div>
+    </div>
+    <div class="wrap footer-fine">
+      <p>Not affiliated with Valve, Apple, Microsoft or any game publisher. Wine is LGPL-2.1+; DXMT is MIT; Highball/Sikarugir components retain their licences. Game artwork belongs to its respective owners.</p>
+      <p>© <span id="year">2026</span> Sommelier contributors.</p>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
