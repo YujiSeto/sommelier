@@ -82,6 +82,8 @@ final class AppModel: ObservableObject {
     @Published var lastExitStatus: Int32?
 
     @Published var storeGames: [StoreGame] = []
+    @Published var selectedStoreGameID: String?
+    @Published var storeDetails: [String: SteamAppDetails] = [:]
     @Published var installingStore: StoreKind?
     @Published var storeInstallFraction: Double?
     @Published var storeInstallMessage = ""
@@ -108,13 +110,17 @@ final class AppModel: ObservableObject {
     let runner = WineRunner()
     let storeManager = StoreManager()
 
+    private var loadingStoreDetails = Set<String>()
     private var runningProcess: RunningProcess?
     private var storeProcess: RunningProcess?
     private var activationObserver: NSObjectProtocol?
 
     init() {
         refresh()
-        if !installedStoreGames.isEmpty { section = .library }
+        if !installedStoreGames.isEmpty {
+            section = .library
+            selectedStoreGameID = installedStoreGames.first?.id
+        }
         scanGames()
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
             self.checkForUpdates()
@@ -259,6 +265,33 @@ final class AppModel: ObservableObject {
     /// Every title Steam has installed in the store bottle.
     var installedStoreGames: [StoreGame] {
         storeGames.filter { $0.isInstalled }
+    }
+
+    var selectedStoreGame: StoreGame? {
+        guard let id = selectedStoreGameID else { return nil }
+        return storeGames.first { $0.id == id }
+    }
+
+    var graphicsRecommendation: GraphicsRecommendation {
+        GraphicsRecommendation.current(displaySize: NSScreen.main?.frame.size)
+    }
+
+    func selectStoreGame(_ game: StoreGame) {
+        selectedStoreGameID = game.id
+        selectedBottleID = nil
+        loadStoreDetails(appID: game.appID)
+    }
+
+    func loadStoreDetails(appID: String) {
+        guard storeDetails[appID] == nil, !loadingStoreDetails.contains(appID) else { return }
+        loadingStoreDetails.insert(appID)
+        DispatchQueue.global(qos: .utility).async {
+            let details = try? SteamStoreClient.fetch(appID: appID)
+            DispatchQueue.main.async {
+                self.loadingStoreDetails.remove(appID)
+                if let details { self.storeDetails[appID] = details }
+            }
+        }
     }
 
     var defaultRuntime: WineRuntime? {
@@ -458,6 +491,10 @@ final class AppModel: ObservableObject {
     }
 
     func openSteamPage(_ game: CatalogGame) {
+        openSteamStorePage(appID: game.steamAppID, title: game.title)
+    }
+
+    func openSteamStorePage(appID: String, title: String) {
         guard let bottle = steamBottle, let runtime = runtime(for: bottle) else {
             errorMessage = "Run “Set Up Everything” first."
             return
@@ -465,12 +502,12 @@ final class AppModel: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 _ = try self.storeManager.openSteamPage(
-                    appID: game.steamAppID, bottle: bottle, runtime: runtime
+                    appID: appID, bottle: bottle, runtime: runtime
                 ) { text in
                     DispatchQueue.main.async { self.appendLog(text) }
                 }
                 DispatchQueue.main.async {
-                    self.statusMessage = "Opened \(game.title) in Steam"
+                    self.statusMessage = "Opened \(title) in Steam"
                 }
             } catch {
                 DispatchQueue.main.async {
@@ -584,6 +621,7 @@ final class AppModel: ObservableObject {
 
     func selectBottle(_ id: String?) {
         selectedBottleID = id
+        if id != nil { selectedStoreGameID = nil }
         guard let id, runningBottleID == nil else { return }
         logText = LogStore.latestText(bottleID: id)
     }
@@ -863,6 +901,14 @@ final class AppModel: ObservableObject {
             return
         }
         storeGames = storeManager.installedGames(in: bottle)
+        if selectedStoreGameID == nil || !storeGames.contains(where: { $0.id == selectedStoreGameID }) {
+            selectedStoreGameID = installedStoreGames.first?.id
+            if let id = selectedStoreGameID {
+                if let game = storeGames.first(where: { $0.id == id }) {
+                    loadStoreDetails(appID: game.appID)
+                }
+            }
+        }
     }
 
     func playStoreGame(_ game: StoreGame) {

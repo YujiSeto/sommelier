@@ -59,6 +59,8 @@ struct CLI {
                 return try storeCommand(Array(args.positional.dropFirst()), args)
             case "graphics", "engine":
                 return try graphicsCommand(Array(args.positional.dropFirst()), args)
+            case "steam":
+                return try steamCommand(Array(args.positional.dropFirst()), args)
             case "update":
                 return try updateCommand(Array(args.positional.dropFirst()), args)
             case "selftest":
@@ -628,6 +630,26 @@ struct CLI {
 
 
     // MARK: - graphics engine
+
+
+    private func steamCommand(_ subcommands: [String], _ args: Arguments) throws -> Int32 {
+        guard subcommands.first == "details", let appID = subcommands.dropFirst().first else {
+            Terminal.error("usage: sommelier steam details <appid>")
+            return 2
+        }
+        do {
+            let details = try SteamStoreClient.fetch(appID: appID)
+            print("name: \(details.name ?? "?")")
+            print("description: \(details.shortDescription ?? "")")
+            print("developer: \(details.developerLine)")
+            print("genres: \(details.genreNames.joined(separator: ", "))")
+            print("cover: \(details.coverURL?.absoluteString ?? "")")
+            return 0
+        } catch {
+            Terminal.error("steam details failed: \(error)")
+            return 1
+        }
+    }
 
     private func graphicsCommand(_ subcommands: [String], _ args: Arguments) throws -> Int32 {
         let action = subcommands.first ?? "status"

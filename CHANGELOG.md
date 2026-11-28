@@ -4,6 +4,24 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] — 2026-11-28
+
+### Added
+
+- **Steam storefront artwork and details in the Library.** The list is a compact
+  icon + name; the right pane shows the vertical cover, screenshots,
+  description, developer/publisher, release date, genres and Steam appid, pulled
+  from Steam's public `appdetails` endpoint and cached under
+  `cache/storefront/`.
+- **Compatibility verdict in the detail pane**: VERIFIED (R.E.P.O.), COMMUNITY
+  (including Palworld, from your report) or UNTESTED, plus the active engine.
+- **Recommended for this Mac** card: uses the chip, memory and logical display
+  size to suggest resolution, quality and fullscreen, with a Copy settings
+  button. Sommelier selects the DXMT engine; resolution/quality remain in the
+  game's graphics menu.
+- Palworld (appid 1623730) in the catalog as a community/user report.
+- 124 offline tests.
+
 ## [0.5.1] — 2026-11-28
 
 ### Fixed

@@ -603,13 +603,29 @@ test("Metal engine layout exposes its root") {
 test("Tested catalog has a verified R.E.P.O. entry") {
     check(GameCatalog.games.contains { $0.steamAppID == "3241660" && $0.status == .verified }, "R.E.P.O. verified")
     check(GameCatalog.games.allSatisfy { !$0.steamAppID.isEmpty && $0.engine == .metal }, "catalog entries are DXMT")
-    checkEqual(GameCatalog.games.count, 6, "catalog size")
+    checkEqual(GameCatalog.games.count, 7, "catalog size")
 }
 
 test("Doctor fixes are actionable") {
     let fix = DoctorFix(kind: .installMetalEngine, label: "Install Metal Engine")
     checkEqual(fix.label, "Install Metal Engine", "fix label")
     check(fix.kind == .installMetalEngine, "fix kind")
+}
+
+test("Steam storefront details decode") {
+    let json = """
+    {"3241660":{"success":true,"data":{"name":"R.E.P.O.","short_description":"Co-op horror","developers":["semiwork"],"publishers":["semiwork"],"genres":[{"id":"1","description":"Action"}],"release_date":{"date":"Feb 26, 2025"},"platforms":{"windows":true,"mac":false,"linux":false},"header_image":"https://example.com/header.jpg","screenshots":[{"id":0,"path_thumbnail":"https://example.com/t.jpg","path_full":"https://example.com/f.jpg"}]}}}
+    """
+    let details = try SteamStoreClient.decode(Data(json.utf8), appID: "3241660")
+    checkEqual(details.name, "R.E.P.O.", "store name")
+    checkEqual(details.genreNames, ["Action"], "store genres")
+    check(details.coverURL != nil, "constructed cover URL")
+}
+
+test("Graphics recommendation uses the display size") {
+    let rec = GraphicsRecommendation.current(displaySize: CGSize(width: 1800, height: 1169))
+    checkEqual(rec.resolution, "1800×1169", "resolution")
+    check(rec.summary.contains("Fullscreen"), "fullscreen advice")
 }
 
 test("Info.plist declares microphone usage") {

@@ -220,6 +220,14 @@ patched Wine loads DXMT instead of WineD3D. The same Steam prefix is reused, so
 the store client and game installs do not move. This path was verified with
 R.E.P.O. under Steam (feature level 11_1, Steamworks initialized).
 
+The Library is a compact icon list. Selecting a Steam game loads its public
+`appdetails` payload (description, genres, release date, developer, screenshots)
+and shows a vertical cover with a compatibility verdict and a Mac-specific
+starting recommendation. Artwork comes from Steam's CDN (`logo.png` for the
+icon, `library_600x900_2x.jpg` for the cover); responses are cached under
+`cache/storefront/`. The recommendation only chooses a renderer and advises
+resolution/quality/fullscreen — in-game quality is not patched per engine.
+
 The app opens on a **Catalog** of provenance-labelled tested games. The catalog
 is deliberately small; community entries link to the CC0 Highball database, and
 only R.E.P.O. is marked verified by Sommelier. A single “Set Up Everything”
@@ -282,7 +290,7 @@ and never throws into the game path; logging failures are ignored by design.
 
 XCTest needs a full Xcode installation; Sommelier is built with the Command Line
 Tools. `sommelier-tests` is therefore a plain executable with a tiny assertion
-harness (119 checks): hashing, parsing, recipe validation/override, bottle CRUD,
+harness (124 checks): hashing, parsing, recipe validation/override, bottle CRUD,
 runtime discovery, environment composition, DXVK detection, executable ranking,
 logs and Doctor. It runs offline and in CI:
 

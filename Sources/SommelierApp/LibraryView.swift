@@ -64,14 +64,17 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var detail: some View {
-        if let bottle = model.selectedBottle {
+        if let game = model.selectedStoreGame {
+            StoreGameDetailView(game: game)
+                .id(game.id)
+        } else if let bottle = model.selectedBottle {
             BottleDetailView(bottle: bottle)
                 .id(bottle.id)
         } else {
             EmptyState(
                 icon: "gamecontroller",
                 title: "Select a game",
-                message: "Press Play on a Steam game, pick a bottle, or add a game with ⌘N."
+                message: "Pick a Steam game for cover art and details, pick a bottle, or add a game with ⌘N."
             )
         }
     }
@@ -88,16 +91,22 @@ struct StoreGameRow: View {
     let game: StoreGame
     @EnvironmentObject var model: AppModel
 
+    private var selected: Bool { model.selectedStoreGameID == game.id }
+
     var body: some View {
         HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Theme.accent.opacity(0.13))
-                Image(systemName: "play.rectangle.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Theme.accent)
+            AsyncImage(url: SteamArtwork.logo(appID: game.appID)) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFit()
+                } else {
+                    Image(systemName: "gamecontroller.fill")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Theme.accent)
+                }
             }
-            .frame(width: 32, height: 32)
+            .padding(3)
+            .frame(width: 36, height: 36)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.accent.opacity(0.13)))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(game.name)
@@ -116,8 +125,14 @@ struct StoreGameRow: View {
             .buttonStyle(.borderless)
             .help("Play through Steam")
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
+        .padding(.horizontal, 5)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(selected ? Theme.accent.opacity(0.13) : Color.clear)
+        )
         .contentShape(Rectangle())
+        .onTapGesture { model.selectStoreGame(game) }
     }
 }
 

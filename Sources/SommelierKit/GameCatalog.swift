@@ -69,6 +69,17 @@ public enum GameCatalog {
             sourceURL: "https://github.com/YujiSeto/sommelier/releases/tag/v0.4.0"
         ),
         CatalogGame(
+            title: "Palworld",
+            steamAppID: "1623730",
+            status: .community,
+            engine: .metal,
+            renderer: "DXMT",
+            summary: "Open-world survival crafting with creatures. Reported running on this Mac.",
+            notes: "Your report: opened and ran on this Mac through the Metal Engine. Long-session and multiplayer not verified. Start at Fullscreen 1800×1169 with High quality, and drop one step if busy scenes stutter.",
+            source: "User report (this Mac)",
+            sourceURL: "https://github.com/YujiSeto/sommelier"
+        ),
+        CatalogGame(
             title: "Lethal Company",
             steamAppID: "1966720",
             status: .community,
