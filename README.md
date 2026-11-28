@@ -2,8 +2,6 @@
 
 [Website](https://yujiseto.github.io/sommelier/) · [Latest release](https://github.com/YujiSeto/sommelier/releases/latest) · [Catalog](docs/CATALOG.md) · [Architecture](docs/ARCHITECTURE.md)
 
-Developed by **[YujiSeto](https://yujiseto.github.io/en/)**.
-
 **A wine cellar for Windows games on Apple Silicon.**
 
 Sommelier is a native macOS app and CLI that gives every Windows game its own
@@ -413,3 +411,5 @@ Architecture notes: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - Sommelier does not download games, bypass DRM, or modify Steam.
 - Thanks to Gcenx for the macOS Wine and DXVK builds, the WineHQ and winetricks
   communities, and the DXVK/MoltenVK maintainers.
+
+Developed by **[YujiSeto](https://yujiseto.github.io/en/)**.
