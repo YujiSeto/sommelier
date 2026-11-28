@@ -5,13 +5,16 @@ struct RootView: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        NavigationSplitView {
-            SidebarView()
-                .navigationSplitViewColumnWidth(min: 196, ideal: 210, max: 280)
-        } detail: {
-            content
+        VStack(spacing: 0) {
+            UpdateBanner()
+            NavigationSplitView {
+                SidebarView()
+                    .navigationSplitViewColumnWidth(min: 196, ideal: 210, max: 280)
+            } detail: {
+                content
+            }
+            .navigationSplitViewStyle(.balanced)
         }
-        .navigationSplitViewStyle(.balanced)
         .sheet(isPresented: $model.showingAddGame) {
             AddGameView()
                 .environmentObject(model)
@@ -128,7 +131,7 @@ struct SidebarView: View {
                     .padding(.bottom, 8)
             }
 
-            Text("v0.2.0")
+            Text("v\(model.appVersion)")
                 .font(.system(size: 9, design: .monospaced))
                 .foregroundStyle(Theme.subtle.opacity(0.7))
                 .padding(.horizontal, 8)

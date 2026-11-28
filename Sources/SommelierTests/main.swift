@@ -486,6 +486,99 @@ test("Bundled Steam CEF shim matches its pinned checksum") {
     checkEqual(try Hashing.sha256(ofFileAt: url), StoreManager.steamWrapperSHA256, "shim checksum")
 }
 
+// MARK: - Updates
+
+test("Version comparison handles semantic versions") {
+    checkEqual(Updater.compareVersions("0.2.0", "0.3.0"), .orderedAscending, "patch/minor")
+    checkEqual(Updater.compareVersions("0.3.0", "0.3.0"), .orderedSame, "equal")
+    checkEqual(Updater.compareVersions("v0.10.0", "0.9.9"), .orderedDescending, "numeric comparison")
+    checkEqual(Updater.compareVersions("1.0.0", "1.0.0-beta"), .orderedDescending, "release beats beta")
+    checkEqual(Updater.compareVersions("1.0.0-beta", "1.0.0-alpha"), .orderedDescending, "prerelease ordering")
+}
+
+test("Release parser reads a GitHub release and picks the app zip") {
+    let digest = String(repeating: "a", count: 64)
+    let json = """
+    {
+      "tag_name": "v0.4.0",
+      "name": "Sommelier 0.4.0",
+      "body": "Fixes and features",
+      "html_url": "https://github.com/YujiSeto/sommelier/releases/tag/v0.4.0",
+      "published_at": "2026-12-01T12:00:00Z",
+      "assets": [
+        { "name": "Sommelier-0.4.0.dmg", "browser_download_url": "https://example.com/app.dmg", "size": 2000000 },
+        { "name": "Sommelier-0.4.0-macos-arm64.zip", "browser_download_url": "https://example.com/app.zip", "size": 1234567, "digest": "sha256:\(digest)" }
+      ]
+    }
+    """
+    let release = try ReleaseParser.parse(Data(json.utf8))
+    checkEqual(release.version, "0.4.0", "version from tag")
+    checkEqual(release.sha256, digest, "sha256")
+    checkEqual(release.sizeBytes, 1_234_567, "size")
+    checkEqual(release.downloadURL.absoluteString, "https://example.com/app.zip", "download url")
+    check(release.notes.contains("Fixes"), "release notes")
+}
+
+test("Release parser rejects unsigned or non-app releases") {
+    do {
+        _ = try ReleaseParser.parse(Data(#"{"tag_name":"v9","html_url":"https://x","assets":[{"name":"Sommelier.zip","browser_download_url":"https://x/a.zip","size":1}]}"#.utf8))
+        check(false, "expected missing checksum")
+    } catch {
+        check(error is ReleaseParseError, "throws ReleaseParseError")
+    }
+
+    do {
+        _ = try ReleaseParser.parse(Data(#"{"tag_name":"v9","html_url":"https://x","assets":[{"name":"Sommelier.dmg","browser_download_url":"https://x/a.dmg","size":1,"digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}"#.utf8))
+        check(false, "expected no zip asset")
+    } catch {
+        check(error is ReleaseParseError, "throws ReleaseParseError")
+    }
+}
+
+test("Release checksum fallback uses SHA256SUMS.txt") {
+    let digest = String(repeating: "b", count: 64)
+    let json = """
+    {
+      "tag_name": "v0.4.0",
+      "html_url": "https://github.com/YujiSeto/sommelier/releases/tag/v0.4.0",
+      "assets": [
+        { "name": "Sommelier-0.4.0-macos-arm64.zip", "browser_download_url": "https://example.com/app.zip", "size": 1234 },
+        { "name": "SHA256SUMS.txt", "browser_download_url": "https://example.com/SHA256SUMS.txt", "size": 100 }
+      ]
+    }
+    """
+    let data = Data(json.utf8)
+    guard let assets = ReleaseParser.checksumAssets(from: data) else {
+        check(false, "checksum assets should parse")
+        return
+    }
+    checkEqual(assets.zipName, "Sommelier-0.4.0-macos-arm64.zip", "zip name")
+    let sums = Data("\(digest)  ./Sommelier-0.4.0-macos-arm64.zip\n".utf8)
+    checkEqual(ReleaseParser.sha256(for: assets.zipName, in: sums), digest, "sha from sums")
+    let release = try ReleaseParser.parse(data, checksumOverride: digest)
+    checkEqual(release.sha256, digest, "override used")
+}
+
+test("Update repository and installer script are sane") {
+    check(Updater.isValidRepository("YujiSeto/sommelier"), "valid repo")
+    check(!Updater.isValidRepository("sommelier"), "rejects repo without owner")
+    check(!Updater.isValidRepository("a/b/c"), "rejects extra path")
+
+    let script = UpdateInstaller.scriptText
+    check(script.contains("while kill -0"), "waits for the app to exit")
+    check(script.contains("ditto \"$STAGED\" \"$TARGET\""), "copies the staged app")
+    check(script.contains("xattr -dr com.apple.quarantine"), "clears quarantine")
+    check(script.contains("/usr/bin/open \"$TARGET\""), "relaunches")
+}
+
+test("Version constant matches the bundle manifest") {
+    let url = repoRoot.appendingPathComponent("packaging/Info.plist")
+    let data = try Data(contentsOf: url)
+    let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+    checkEqual(plist?["CFBundleShortVersionString"] as? String, SommelierVersion.current, "Info.plist version")
+    checkEqual(plist?["SommelierGitHubRepository"] as? String, "YujiSeto/sommelier", "repository key")
+}
+
 // MARK: - Summary
 
 print("")

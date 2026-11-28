@@ -80,6 +80,26 @@ Include:
 If the log contains personal paths you would rather not publish, redact the
 username; keep the rest.
 
+## Releasing
+
+1. Bump the version in **both** `packaging/Info.plist` and
+   `Sources/SommelierKit/Updater.swift` (`SommelierVersion.current`); the test
+   suite fails if they disagree.
+2. Run `make test` and `make app`.
+3. Commit, then tag and push:
+
+   ```bash
+   git tag v0.3.0
+   git push origin main v0.3.0
+   ```
+
+4. The `Release` workflow verifies the tag, builds the app/zip/DMG and checksums,
+   and publishes the GitHub release. The one-line installer always picks up the
+   latest release.
+
+Do not tag a version you have not tested locally. Update notes should call out
+Wine/Steam compatibility changes and any new recipes.
+
 ## Pull requests
 
 - One topic per PR.

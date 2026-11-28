@@ -63,6 +63,21 @@ final class AppModel: ObservableObject {
     @Published var storeInstallFraction: Double?
     @Published var storeInstallMessage = ""
 
+    // Updates
+    @Published var updateAvailable: AppRelease?
+    @Published var stagedUpdate: URL?
+    @Published var isCheckingForUpdates = false
+    @Published var isDownloadingUpdate = false
+    @Published var updateDownloadProgress: Double = 0
+    @Published var updateStatus = ""
+    @Published var updateError: String?
+    @Published var autoCheckUpdates: Bool = (UserDefaults.standard.object(forKey: "autoCheckUpdates") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(autoCheckUpdates, forKey: "autoCheckUpdates") }
+    }
+    @Published var autoDownloadUpdates: Bool = (UserDefaults.standard.object(forKey: "autoDownloadUpdates") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(autoDownloadUpdates, forKey: "autoDownloadUpdates") }
+    }
+
     let store = BottleStore()
     let runtimesManager = RuntimeManager()
     let recipeStore = RecipeStore()
@@ -76,6 +91,115 @@ final class AppModel: ObservableObject {
     init() {
         refresh()
         scanGames()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            self.checkForUpdates()
+        }
+    }
+
+    var appVersion: String { SommelierVersion.display }
+
+    // MARK: - Updates
+
+    /// Checks GitHub Releases. A background check is silent on failure; a manual
+    /// check reports the result in the UI.
+    func checkForUpdates(force: Bool = false) {
+        guard !isCheckingForUpdates else { return }
+        if !force, !autoCheckUpdates { return }
+        if !force,
+           let last = UserDefaults.standard.object(forKey: "lastUpdateCheck") as? Date,
+           Date().timeIntervalSince(last) < 24 * 60 * 60 {
+            return
+        }
+
+        isCheckingForUpdates = true
+        updateError = nil
+        updateStatus = force ? "Checking for updates…" : ""
+        let updater = Updater()
+
+        DispatchQueue.global(qos: .utility).async {
+            do {
+                let release = try updater.check()
+                DispatchQueue.main.async {
+                    self.isCheckingForUpdates = false
+                    UserDefaults.standard.set(Date(), forKey: "lastUpdateCheck")
+                    self.updateStatus = ""
+                    if let release {
+                        self.updateAvailable = release
+                        UpdateNotifier.post(
+                            title: "Sommelier \(release.version) is available",
+                            body: "Open Sommelier to install the update."
+                        )
+                        if self.autoDownloadUpdates {
+                            self.downloadUpdate()
+                        }
+                    } else if force {
+                        self.updateStatus = "Sommelier \(self.appVersion) is up to date."
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.isCheckingForUpdates = false
+                    self.updateStatus = ""
+                    if force {
+                        self.updateError = (error as? SommelierError)?.description ?? error.localizedDescription
+                    }
+                }
+            }
+        }
+    }
+
+    func downloadUpdate() {
+        guard let release = updateAvailable, !isDownloadingUpdate else { return }
+        isDownloadingUpdate = true
+        updateDownloadProgress = 0
+        updateError = nil
+        updateStatus = "Downloading Sommelier \(release.version)…"
+        let updater = Updater()
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let zip = try updater.download(release) { progress in
+                    DispatchQueue.main.async {
+                        self.updateDownloadProgress = progress.fraction ?? 0
+                    }
+                }
+                let app = try updater.stage(zip: zip, release: release)
+                DispatchQueue.main.async {
+                    self.isDownloadingUpdate = false
+                    self.updateDownloadProgress = 0
+                    self.stagedUpdate = app
+                    self.updateStatus = "Update ready — restart to install \(release.version)."
+                    UpdateNotifier.post(
+                        title: "Sommelier \(release.version) is ready",
+                        body: "Restart Sommelier to finish updating."
+                    )
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.isDownloadingUpdate = false
+                    self.updateDownloadProgress = 0
+                    self.updateError = (error as? SommelierError)?.description ?? error.localizedDescription
+                }
+            }
+        }
+    }
+
+    func installUpdate() {
+        guard let staged = stagedUpdate else { return }
+        do {
+            try UpdateInstaller.launch(stagedApp: staged, replacing: Bundle.main.bundleURL)
+            NSApp.terminate(nil)
+        } catch {
+            updateError = (error as? SommelierError)?.description ?? error.localizedDescription
+        }
+    }
+
+    func dismissUpdate() {
+        updateAvailable = nil
+        stagedUpdate = nil
+        updateError = nil
+        updateStatus = ""
+        UpdateNotifier.clearBadge()
     }
 
     // MARK: - Derived state

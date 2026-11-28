@@ -4,6 +4,40 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-11-28
+
+### Added
+
+- **GitHub Releases pipeline**: the tag release workflow verifies the tag
+  against `CFBundleShortVersionString`, builds the app, versioned zip, stable
+  `Sommelier-macos-arm64.zip`, optional DMG, and `SHA256SUMS.txt`.
+- **One-line installer** (`scripts/install.sh`): downloads the latest stable
+  asset, verifies SHA-256, installs to `~/Applications`, clears quarantine and
+  opens the app.
+- **In-app updates**: daily GitHub check, update banner, system notification and
+  Dock badge, automatic download, SHA-256 verification, staged install,
+  "Restart & Update", and a helper that swaps the bundle after the app quits,
+  re-signs ad-hoc and relaunches.
+- **Doctor → Updates** card with automatic-check/download toggles and a manual
+  check; **Sommelier → Check for Updates…** (⇧⌘U).
+- `sommelier update check [--json]`, `update download`, `update script`.
+- 107 offline tests, including version comparison, release parsing, checksum
+  validation, installer script and version/manifest consistency.
+
+### Changed
+
+- HTTP metadata requests use an ephemeral URL session, removing CFNetwork cache
+  noise from CLI output.
+- Version bumped to 0.3.0.
+
+### Verified
+
+- Local simulated GitHub release: CLI and the running app both checked,
+  downloaded, SHA-256-verified and staged the new bundle automatically.
+- Self-replacement script tested on disposable app copies: backup, swap,
+  ad-hoc re-sign, marker file and signature verified.
+- DMG creation is best-effort locally (sandbox); CI builds it when possible.
+
 ## [0.2.0] — 2026-11-28
 
 ### Added

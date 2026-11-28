@@ -47,6 +47,7 @@ Sommelier.app (SwiftUI)      sommelier (CLI)
 | `RecipeStore` | Load/validate/merge recipes, match games |
 | `GameScanner` | Steam VDF/ACF parsing, executable ranking |
 | `StoreCatalog`, `StoreManager` | Store definitions, installer flow, CEF shim, installed-game scanning |
+| `Updater`, `UpdateInstaller` | GitHub release checks, checksum-verified download, staging and bundle swap |
 | `Doctor` | Host and runtime checks |
 | `GameLog`, `LogStore` | Launch logs |
 | `sommelier` | Argument parsing, rendering, exit codes |
@@ -211,6 +212,37 @@ This design deliberately does **not** use undocumented store APIs, does not
 store credentials, and does not bypass DRM. The Windows client is the official
 one, signed in by the user.
 
+## Self-updates
+
+Updates are deliberately dependency-free (no Sparkle) and use GitHub Releases as
+the feed:
+
+1. **Check**: `GET https://api.github.com/repos/<repo>/releases/latest`, parsed
+   by `ReleaseParser`. The tag is compared with the bundle version using a
+   numeric semantic comparison; prereleases sort below the final release. The
+   repository is baked into `Info.plist` at build time and can be overridden
+   with `SOMMELIER_UPDATE_REPOSITORY` / `SOMMELIER_UPDATE_API` for testing.
+2. **Download**: the `.zip` asset (preferring `macos-arm64`) is downloaded with
+   progress to `~/Library/Application Support/Sommelier/updates/<version>/`
+   and its SHA-256 is compared with the `digest` published by GitHub for that
+   asset. A release without a digest is rejected.
+3. **Stage**: `ditto -x -k` unpacks it; the bundle must have
+   `CFBundleIdentifier == com.sommelier.app`, the expected version, and an
+   executable.
+4. **Install**: a generated bash helper waits for the app PID to exit, moves the
+   current bundle to `.old`, `ditto`s the staged bundle into place, clears
+   quarantine, re-signs ad-hoc, relaunches, and removes the backup. The app must
+   live somewhere writable (`~/Applications` by default); translocated or
+   read-only locations are rejected with instructions.
+5. **UI**: the app checks once a day, posts a notification/Dock badge when an
+   update exists, downloads automatically (toggleable), and shows a banner with
+   **Restart & Update**. Installation is never silent: the user restarts.
+
+Trust model: HTTPS to GitHub plus the release asset SHA-256. Builds are ad-hoc
+signed, not notarized, so Gatekeeper is bypassed explicitly by the installer
+(`xattr -dr com.apple.quarantine`). A future notarized release pipeline would
+allow normal Gatekeeper verification and a stable Team ID.
+
 ## Process and log handling
 
 `ProcessRunner` merges stdout/stderr into one pipe, reads it on a background
@@ -222,7 +254,7 @@ and never throws into the game path; logging failures are ignored by design.
 
 XCTest needs a full Xcode installation; Sommelier is built with the Command Line
 Tools. `sommelier-tests` is therefore a plain executable with a tiny assertion
-harness (83 checks): hashing, parsing, recipe validation/override, bottle CRUD,
+harness (107 checks): hashing, parsing, recipe validation/override, bottle CRUD,
 runtime discovery, environment composition, DXVK detection, executable ranking,
 logs and Doctor. It runs offline and in CI:
 

@@ -10,7 +10,7 @@ struct CLI {
     let runner = WineRunner()
     let storeManager = StoreManager()
 
-    static let version = "0.2.0"
+    static var version: String { SommelierVersion.current }
 
     func main(_ tokens: [String]) -> Int32 {
         let args = Arguments(tokens)
@@ -57,6 +57,8 @@ struct CLI {
                 return try winetricksCommand(args)
             case "store", "stores":
                 return try storeCommand(Array(args.positional.dropFirst()), args)
+            case "update":
+                return try updateCommand(Array(args.positional.dropFirst()), args)
             case "selftest":
                 return try selfTestCommand(args)
             default:
@@ -761,6 +763,79 @@ struct CLI {
         }
     }
 
+    // MARK: - updates
+
+    private func updateCommand(_ subcommands: [String], _ args: Arguments) throws -> Int32 {
+        let action = subcommands.first ?? "check"
+        let updater = Updater()
+
+        if args.has("json"), action == "check" {
+            if let release = try updater.check() {
+                printJSON(release)
+            } else {
+                printJSON(["version": updater.currentVersion, "status": "up-to-date"])
+            }
+            return 0
+        }
+
+        switch action {
+        case "script":
+            try AppPaths.ensureDirectories()
+            let output = args.value("path").map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
+                ?? AppPaths.updates.appendingPathComponent("install-update.sh")
+            try UpdateInstaller.scriptText.write(to: output, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: output.path)
+            print(output.path)
+            return 0
+
+        case "check":
+            print("Current version: \(updater.currentVersion)")
+            print("Repository:      \(updater.repository)")
+            guard let release = try updater.check() else {
+                print(Terminal.green("✓ Up to date"))
+                return 0
+            }
+            print(Terminal.bold("Update available: \(release.version)"))
+            print("  size:  \(String(format: "%.1f", release.sizeMB)) MB")
+            print("  page:  \(release.pageURL.absoluteString)")
+            if !release.notes.isEmpty {
+                print("")
+                print(release.notes.prefix(1200))
+            }
+            print("")
+            print(Terminal.dim("Download and stage with: sommelier update download"))
+            return 0
+
+        case "download":
+            print("Current version: \(updater.currentVersion)")
+            print("Repository:      \(updater.repository)")
+            guard let release = try updater.check() else {
+                print(Terminal.green("✓ Up to date"))
+                return 0
+            }
+            var lastPercent = -1
+            let zip = try updater.download(release) { progress in
+                if let fraction = progress.fraction {
+                    let percent = Int(fraction * 100)
+                    if percent != lastPercent {
+                        lastPercent = percent
+                        Terminal.progress("Downloading \(release.version)", fraction: fraction)
+                    }
+                }
+            }
+            Terminal.clearProgress()
+            let app = try updater.stage(zip: zip, release: release)
+            print(Terminal.green("✓ Downloaded and verified \(release.version)"))
+            print("  zip:   \(zip.path)")
+            print("  app:   \(app.path)")
+            print(Terminal.dim("The app installs this staged bundle when you press Restart & Update."))
+            return 0
+
+        default:
+            throw SommelierError.io("unknown update subcommand '\(action)'. Try check or download.")
+        }
+    }
+
     // MARK: - selftest
 
     private func selfTestCommand(_ args: Arguments) throws -> Int32 {
@@ -901,6 +976,11 @@ struct CLI {
           sommelier recipes list
           sommelier recipes show <id>
           sommelier recipes validate [file…]
+
+        \(Terminal.bold("UPDATES"))
+          sommelier update check [--json]
+          sommelier update download
+          sommelier update script [--path file]
 
         \(Terminal.bold("DIAGNOSTICS"))
           sommelier selftest                   End-to-end check of the Wine stack

@@ -29,11 +29,12 @@ public enum AppPaths {
     public static var logs: URL { home.appendingPathComponent("logs", isDirectory: true) }
     public static var userRecipes: URL { home.appendingPathComponent("recipes", isDirectory: true) }
     public static var cache: URL { home.appendingPathComponent("cache", isDirectory: true) }
+    public static var updates: URL { home.appendingPathComponent("updates", isDirectory: true) }
     public static var winetricks: URL { cache.appendingPathComponent("winetricks", isDirectory: false) }
 
     /// Creates the directory tree if needed. Safe to call repeatedly.
     public static func ensureDirectories() throws {
-        for directory in [home, runtimes, bottles, logs, userRecipes, cache] {
+        for directory in [home, runtimes, bottles, logs, userRecipes, cache, updates] {
             do {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             } catch {

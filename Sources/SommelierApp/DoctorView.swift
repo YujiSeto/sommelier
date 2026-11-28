@@ -28,6 +28,59 @@ struct DoctorView: View {
                     ProgressView().padding(30)
                 }
 
+                Card("Updates") {
+                    HStack {
+                        Text("Version \(model.appVersion)")
+                            .font(.callout.weight(.medium))
+                        Text("·")
+                            .foregroundStyle(Theme.subtle)
+                        Text("github.com/YujiSeto/sommelier")
+                            .font(.caption2)
+                            .foregroundStyle(Theme.subtle)
+                        Spacer()
+                        Button("Check now") { model.checkForUpdates(force: true) }
+                            .font(.caption)
+                            .disabled(model.isCheckingForUpdates)
+                    }
+
+                    Toggle("Check for updates automatically", isOn: $model.autoCheckUpdates)
+                        .font(.caption)
+                    Toggle("Download updates automatically", isOn: $model.autoDownloadUpdates)
+                        .font(.caption)
+
+                    if model.isDownloadingUpdate {
+                        ProgressView(value: model.updateDownloadProgress)
+                    }
+                    if let release = model.updateAvailable {
+                        HStack(spacing: 8) {
+                            Text("Sommelier \(release.version) is available.")
+                                .font(.caption)
+                            Spacer()
+                            if model.stagedUpdate != nil {
+                                Button("Restart & Update") { model.installUpdate() }
+                                    .font(.caption)
+                            } else {
+                                Button("Download") { model.downloadUpdate() }
+                                    .font(.caption)
+                            }
+                        }
+                    }
+                    if !model.updateStatus.isEmpty {
+                        Text(model.updateStatus)
+                            .font(.caption2)
+                            .foregroundStyle(Theme.subtle)
+                    }
+                    if let error = model.updateError {
+                        Text(error)
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                    }
+
+                    Text("Releases are downloaded over HTTPS from GitHub and verified against the SHA-256 published with the release.")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.subtle)
+                }
+
                 Card("What gets checked") {
                     Text("macOS version, Apple Silicon, Rosetta 2, unified memory, free disk space, Metal, installed Wine runtimes, winetricks helpers, and any existing Game Porting Toolkit or CrossOver installation.")
                         .font(.caption)

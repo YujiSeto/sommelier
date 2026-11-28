@@ -9,9 +9,15 @@ public enum HTTP {
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("Sommelier/0.1 (macOS)", forHTTPHeaderField: "User-Agent")
 
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+
         let semaphore = DispatchSemaphore(value: 0)
         let box = Locked<Result<Data, Error>?>(nil)
-        URLSession.shared.dataTask(with: request) { data, response, error in
+        session.dataTask(with: request) { data, response, error in
             defer { semaphore.signal() }
             if let error {
                 box.withLock { $0 = .failure(error) }

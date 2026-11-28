@@ -168,6 +168,45 @@ keep working through Steam.
 Stores tab. GOG games are DRM-free and can already be installed from their
 offline installers with `sommelier play --exe`.
 
+## Updates
+
+**No update banner appears.** The app checks at most once a day. Run
+**Sommelier → Check for Updates…** (⇧⌘U) or:
+
+```bash
+sommelier update check
+```
+
+A 404 means no full release exists yet (drafts and prereleases are ignored). If
+you changed the repository, confirm `SommelierGitHubRepository` in
+`Sommelier.app/Contents/Info.plist` is `YujiSeto/sommelier`.
+
+**"No write access" / the app does not replace itself.** Self-update needs a
+writable install location. Move Sommelier to `~/Applications` (the one-line
+installer does this) and try again. Apps run from a translocated Downloads
+folder cannot update themselves.
+
+**The update downloads but nothing changes.** Read the install log:
+
+```bash
+cat ~/Library/Application\ Support/Sommelier/updates/install.log
+```
+
+You can regenerate the helper with `sommelier update script`; it swaps the
+bundle only after the app has exited.
+
+**Checksum mismatch.** The downloaded zip does not match the release digest.
+Retry; if it persists, download the zip manually from the releases page. The
+updater deliberately refuses an unverified bundle.
+
+**No notification, only the banner.** Notifications may be unavailable for
+ad-hoc signed builds. The in-app banner and Dock badge are the reliable paths.
+
+**One-line installer fails.** It needs a release with
+`Sommelier-macos-arm64.zip` and `SHA256SUMS.txt`. Check the
+[latest release](https://github.com/YujiSeto/sommelier/releases/latest), then
+install the zip manually.
+
 ## Collect a useful bug report
 
 Please include:

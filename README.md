@@ -10,13 +10,14 @@ games that never got a macOS build. (It is unrelated to Google's Chrome OS
 
 <p align="center"><img src="docs/icon.png" width="120" alt="Sommelier icon"></p>
 
-> **Status: 0.2.0, early.** Developed and verified on an M5 Pro (24 GB) running
+> **Status: 0.3.0, early.** Developed and verified on an M5 Pro (24 GB) running
 > macOS 27.0.1 with Wine 11.21: runtime installation, prefix creation, launching
-> a real Windows PE, DXVK installation, recipe application, the CLI/GUI, and the
-> new **Steam store bottle** (install → patched CEF UI → login window) all work
-> end-to-end. Signing in and downloading a game needs a real Steam account, so
-> that last step is yours to confirm. No full 3D game has been verified *by this
-> project* yet. Treat the bundled recipes as starting points, not guarantees.
+> a real Windows PE, DXVK installation, recipe application, the CLI/GUI, the
+> **Steam store bottle** (install → patched CEF UI → login window), and the new
+> **release/update system** (GitHub Releases, notifications, checksum-verified
+> self-update) all work end-to-end. Signing in and downloading a Steam game still
+> needs a real account, so that last step is yours to confirm. The next milestone
+> is the one-app direct-download flow; see the roadmap.
 
 ## Why this exists
 
@@ -98,6 +99,23 @@ but it can register a GPTK or CrossOver installation you already have.
 
 ## Install
 
+### Install a release (recommended)
+
+Friends can install the latest release in one command:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/YujiSeto/sommelier/main/scripts/install.sh | bash
+```
+
+The script downloads the latest `Sommelier-macos-arm64.zip`, verifies its
+SHA-256 against the release checksums, installs to `~/Applications/Sommelier.app`,
+clears the quarantine flag, and opens it.
+
+You can also download `Sommelier-macos-arm64.zip` or the `.dmg` from the
+[Releases page](https://github.com/YujiSeto/sommelier/releases/latest) and drag
+the app to Applications. Builds are ad-hoc signed, so the first launch may need
+right-click → **Open**.
+
 ### Build the app (no Xcode required)
 
 Sommelier builds with the **Command Line Tools** alone. The only Apple-specific
@@ -105,17 +123,44 @@ quirk is that SwiftUI's `@State` is a macro whose plugin ships with Xcode, so th
 app uses `@StateObject` view models instead.
 
 ```bash
-git clone <this-repository-url>
+git clone https://github.com/YujiSeto/sommelier.git
 cd sommelier
 make app
 open dist/Sommelier.app
 ```
 
+`make app` produces `dist/Sommelier.app`, a versioned zip, a stable
+`Sommelier-macos-arm64.zip`, and (when the host permits `hdiutil`) a `.dmg`.
 The bundle is ad-hoc signed. On first launch macOS may block it: right-click →
 **Open**, or run `xattr -dr com.apple.quarantine dist/Sommelier.app`.
 
-A prebuilt `Sommelier-<version>-macos-arm64.zip` is attached to GitHub releases
-once a release is tagged.
+### Updates
+
+Sommelier checks GitHub Releases once a day on launch (and with
+**Sommelier → Check for Updates…**, ⇧⌘U). When a newer release exists it shows a
+banner, downloads it automatically, verifies the published SHA-256, and offers
+**Restart & Update**. The update helper waits for the app to quit, swaps the
+bundle, clears quarantine, re-signs ad-hoc, and relaunches.
+
+- Toggles live in **Doctor → Updates**.
+- Self-update needs a writable install location; `~/Applications` is ideal.
+- `sommelier update check [--json]` and `sommelier update download` expose the
+  same pipeline for debugging.
+- The update repository is baked into `packaging/Info.plist`
+  (`SommelierGitHubRepository`) and injected from CI.
+
+### Maintaining a release
+
+```bash
+# 1. bump the version (Info.plist + Sources/SommelierKit/Updater.swift)
+# 2. commit, then tag and push
+git tag v0.3.0
+git push origin main v0.3.0
+```
+
+The `Release` workflow checks that the tag matches the app version, builds the
+app, zip and DMG, writes `SHA256SUMS.txt`, and publishes the GitHub release.
+The one-line installer always points at the newest release.
 
 ### Use the CLI
 
@@ -318,6 +363,8 @@ More detail: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 ## Roadmap
 
 - [x] Store bottles: Windows Steam client, CEF shim, game scanning and launch
+- [x] GitHub Releases, one-line installer, in-app notifications and self-update
+- [ ] One-app direct downloads: SteamCMD installs + hidden Steam on demand
 - [ ] Sign in and install a real game through the Store tab (needs a test account)
 - [ ] Verify and mark the first real games `playable` / `verified` on M-series
 - [ ] Native arm64 Wine + FEX backend before Rosetta disappears

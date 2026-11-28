@@ -14,6 +14,13 @@ struct SommelierApplication: App {
         }
         .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") {
+                    model.checkForUpdates(force: true)
+                }
+                .keyboardShortcut("u", modifiers: [.command, .shift])
+                Divider()
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Add Game…") {
                     model.showingAddGame = true
