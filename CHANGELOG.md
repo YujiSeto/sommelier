@@ -4,6 +4,17 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] — 2026-11-28
+
+### Fixed
+
+- **Installed Steam games now appear in the Library.** The Library previously
+  listed only Sommelier's own game bottles, so a Steam-only library looked
+  empty. It now has a **Steam** section with every installed Steam title and a
+  Play button, plus the Sommelier bottles section. The sidebar count includes
+  both.
+- 119 offline tests.
+
 ## [0.5.0] — 2026-11-28
 
 ### Added

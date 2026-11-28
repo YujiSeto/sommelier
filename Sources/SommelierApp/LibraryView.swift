@@ -5,7 +5,7 @@ struct LibraryView: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        if model.gameBottles.isEmpty {
+        if model.gameBottles.isEmpty && model.installedStoreGames.isEmpty {
             OnboardingView()
         } else {
             HStack(spacing: 0) {
@@ -37,11 +37,24 @@ struct LibraryView: View {
             .padding(.vertical, 12)
 
             List(selection: selection) {
-                ForEach(model.gameBottles) { bottle in
-                    BottleRow(bottle: bottle)
-                        .tag(bottle.id)
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
+                if !model.installedStoreGames.isEmpty {
+                    Section("Steam") {
+                        ForEach(model.installedStoreGames) { game in
+                            StoreGameRow(game: game)
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                        }
+                    }
+                }
+                if !model.gameBottles.isEmpty {
+                    Section("Sommelier bottles") {
+                        ForEach(model.gameBottles) { bottle in
+                            BottleRow(bottle: bottle)
+                                .tag(bottle.id)
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                        }
+                    }
                 }
             }
             .listStyle(.sidebar)
@@ -58,7 +71,7 @@ struct LibraryView: View {
             EmptyState(
                 icon: "gamecontroller",
                 title: "Select a game",
-                message: "Pick a bottle on the left, or add a new game with ⌘N."
+                message: "Press Play on a Steam game, pick a bottle, or add a game with ⌘N."
             )
         }
     }
@@ -68,6 +81,43 @@ struct LibraryView: View {
             get: { model.selectedBottleID },
             set: { model.selectBottle($0) }
         )
+    }
+}
+
+struct StoreGameRow: View {
+    let game: StoreGame
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Theme.accent.opacity(0.13))
+                Image(systemName: "play.rectangle.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.accent)
+            }
+            .frame(width: 32, height: 32)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(game.name)
+                    .font(.callout.weight(.medium))
+                    .lineLimit(1)
+                Text("Steam · appid \(game.appID)")
+                    .font(.system(size: 9))
+                    .foregroundStyle(Theme.subtle)
+            }
+            Spacer(minLength: 0)
+            Button {
+                model.playStoreGame(game)
+            } label: {
+                Image(systemName: "play.fill")
+            }
+            .buttonStyle(.borderless)
+            .help("Play through Steam")
+        }
+        .padding(.vertical, 3)
+        .contentShape(Rectangle())
     }
 }
 
@@ -142,7 +192,7 @@ struct OnboardingView: View {
                         bullet("Each game gets a bottle: its own Windows prefix, settings and logs.")
                         bullet("Direct3D 10/11 can be translated through DXVK → Vulkan → MoltenVK → Metal.")
                         bullet("WineD3D (OpenGL) is the compatibility fallback when a game refuses DXVK.")
-                        bullet("Recipes in JSON record dependency fixes, so friends can reproduce your result.")
+                        bullet("Compatibility fixes are applied automatically; you never manage recipes.")
                     }
                 }
 

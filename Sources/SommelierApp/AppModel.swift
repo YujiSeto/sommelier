@@ -114,6 +114,7 @@ final class AppModel: ObservableObject {
 
     init() {
         refresh()
+        if !installedStoreGames.isEmpty { section = .library }
         scanGames()
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
             self.checkForUpdates()
@@ -253,6 +254,11 @@ final class AppModel: ObservableObject {
 
     var steamBottle: Bottle? {
         bottles.first { $0.store == .steam }
+    }
+
+    /// Every title Steam has installed in the store bottle.
+    var installedStoreGames: [StoreGame] {
+        storeGames.filter { $0.isInstalled }
     }
 
     var defaultRuntime: WineRuntime? {
@@ -552,6 +558,7 @@ final class AppModel: ObservableObject {
         bottles = store.list()
         runtimes = runtimesManager.installed()
         metalEngineInstalled = GraphicsEngineManager().isInstalled()
+        refreshStoreGames()
         microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
         let loaded = recipeStore.load()
         recipes = loaded.recipes

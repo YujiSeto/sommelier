@@ -87,10 +87,13 @@ struct SidebarView: View {
                         Text(section.title)
                             .font(.callout.weight(model.section == section ? .semibold : .regular))
                         Spacer()
-                        if section == .library, !model.gameBottles.isEmpty {
-                            Text("\(model.gameBottles.count)")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
+                        if section == .library {
+                            let count = model.gameBottles.count + model.installedStoreGames.count
+                            if count > 0 {
+                                Text("\(count)")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                     .padding(.vertical, 6)
