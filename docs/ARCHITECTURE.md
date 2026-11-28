@@ -212,6 +212,12 @@ exists. Playing a game runs `Steam.exe -applaunch <appid>`: Steam stays the
 owner of DRM, updates, DLC and the Steam API, so Sommelier does not need to
 find or guess the game's executable.
 
+`launchUI` appends `steam://open/main` on every Steam launch, which reopens the
+main window even when the client is already running in the Windows tray;
+`restartUI` quits the client first for the rare case where the window is stuck.
+`installedGames` is rescanned when the Stores tab appears and when the app
+becomes active, so games downloaded in Steam show up without a restart.
+
 This design deliberately does **not** use undocumented store APIs, does not
 store credentials, and does not bypass DRM. The Windows client is the official
 one, signed in by the user.
@@ -258,7 +264,7 @@ and never throws into the game path; logging failures are ignored by design.
 
 XCTest needs a full Xcode installation; Sommelier is built with the Command Line
 Tools. `sommelier-tests` is therefore a plain executable with a tiny assertion
-harness (109 checks): hashing, parsing, recipe validation/override, bottle CRUD,
+harness (110 checks): hashing, parsing, recipe validation/override, bottle CRUD,
 runtime discovery, environment composition, DXVK detection, executable ranking,
 logs and Doctor. It runs offline and in CI:
 

@@ -480,6 +480,10 @@ test("Store bottle scans Steam manifests inside its prefix") {
     try store.delete(id: bottle.id)
 }
 
+test("Steam opening uses the main-window URL") {
+    checkEqual(StoreManager.steamOpenURL, "steam://open/main", "Steam reopen URL")
+}
+
 test("Steam completeness rejects bootstrap-only installs") {
     let root = sandbox.appendingPathComponent("steam-complete")
     try FileManager.default.createDirectory(at: root.appendingPathComponent("package"), withIntermediateDirectories: true)

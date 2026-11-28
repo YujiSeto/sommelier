@@ -123,6 +123,12 @@ sommelier bottles delete "Game" --yes
 
 ## Steam (Stores tab)
 
+**The Steam window disappeared and Open Steam does nothing.** Steam keeps
+running in the Windows tray after its window is closed. `Open Steam` now uses
+`steam://open/main` to bring it back. If that still fails, press **Restart
+Steam** in the Stores tab (this quits Steam and starts it again; an in-progress
+game or download will be interrupted and resumed).
+
 **"Steam is not compatible" after install.** Do not double-click `Steam.exe` in
 Finder: it is a Windows program and macOS will refuse it. Open Sommelier →
 **Stores → Open Steam**. If the *install* stopped early, 0.3.1 detects the

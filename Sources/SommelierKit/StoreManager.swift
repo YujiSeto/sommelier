@@ -59,6 +59,9 @@ public final class StoreManager {
     /// binary and adds `--disable-gpu --single-process`, which is what makes
     /// Steam's CEF UI render under Wine.
     public static let steamWrapperSHA256 = "c4e9b727645ecd92820c81602be8bf6b8f594a439446339eb0f28b8a18615be3"
+    /// Reopens/focuses Steam's main window even when the client is already
+    /// running but its window was closed to the Windows tray.
+    public static let steamOpenURL = "steam://open/main"
     public static let wrapperSizeCeiling = 500_000
 
     private let bottles: BottleStore
@@ -481,12 +484,29 @@ public final class StoreManager {
         guard FileManager.default.fileExists(atPath: executable.path) else {
             throw SommelierError.invalidExecutable(executable.path)
         }
+
+        var arguments = bottle.game.arguments
+        if bottle.store == .steam, !arguments.contains(Self.steamOpenURL) {
+            arguments.append(Self.steamOpenURL)
+        }
         return try runner.run(
             bottle: bottle,
             executable: executable,
-            arguments: bottle.game.arguments,
+            arguments: arguments,
             onOutput: onOutput
         )
+    }
+
+    /// Quits the store client and starts it again. This is the reliable escape
+    /// hatch when Steam is running without a visible window.
+    public func restartUI(
+        bottle: Bottle,
+        runtime: WineRuntime,
+        onOutput: ((String) -> Void)? = nil
+    ) throws -> WineRunner.RunningGame {
+        runner.shutdown(bottle: bottle, runtime: runtime)
+        Thread.sleep(forTimeInterval: 2)
+        return try launchUI(bottle: bottle, runtime: runtime, onOutput: onOutput)
     }
 
     /// Launches a game through its store, so DRM, updates and Steam API work.

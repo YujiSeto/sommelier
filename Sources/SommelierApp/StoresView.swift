@@ -16,6 +16,7 @@ struct StoresView: View {
             .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .onAppear { model.refreshStoreGames() }
     }
 
     private var header: some View {
@@ -99,6 +100,10 @@ struct StoresView: View {
                         .buttonStyle(.borderedProminent)
                         .font(.caption)
                 }
+                Button("Restart Steam") { model.restartSteam() }
+                    .font(.caption)
+                    .buttonStyle(.bordered)
+                    .help("Use this if the Steam window is hidden or will not come back")
                 Button("Repair UI") { model.repairSteam() }
                     .font(.caption)
                     .buttonStyle(.bordered)
@@ -108,7 +113,7 @@ struct StoresView: View {
                 .font(.caption2)
                 .foregroundStyle(Theme.subtle)
 
-            Text("Use “Open Steam” here. Double-clicking Steam.exe in Finder shows a macOS “not compatible” error because it is a Windows program.")
+            Text("Use “Open Steam” here. Double-clicking Steam.exe in Finder shows a macOS “not compatible” error because it is a Windows program. If the Steam window disappears, press Restart Steam.")
                 .font(.caption2)
                 .foregroundStyle(.orange.opacity(0.9))
 

@@ -4,6 +4,19 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] — 2026-11-28
+
+### Fixed
+
+- **Steam window can be reopened.** `Open Steam` now launches
+  `steam://open/main`, so an already-running client whose window was closed to
+  the Windows tray comes back instead of silently doing nothing.
+- **Restart Steam** button in the Stores tab quits and relaunches the client —
+  the reliable escape hatch if the window is lost.
+- **Auto-refresh installed games** when the Stores tab appears or Sommelier
+  becomes active again after downloading in Steam.
+- 110 offline tests.
+
 ## [0.3.1] — 2026-11-28
 
 ### Fixed

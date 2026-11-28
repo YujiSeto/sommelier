@@ -87,12 +87,26 @@ final class AppModel: ObservableObject {
 
     private var runningProcess: RunningProcess?
     private var storeProcess: RunningProcess?
+    private var activationObserver: NSObjectProtocol?
 
     init() {
         refresh()
         scanGames()
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
             self.checkForUpdates()
+        }
+        activationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.refreshStoreGames()
+        }
+    }
+
+    deinit {
+        if let activationObserver {
+            NotificationCenter.default.removeObserver(activationObserver)
         }
     }
 
@@ -484,6 +498,14 @@ final class AppModel: ObservableObject {
     }
 
     func openSteam() {
+        launchSteam(restart: false)
+    }
+
+    func restartSteam() {
+        launchSteam(restart: true)
+    }
+
+    private func launchSteam(restart: Bool) {
         guard let bottle = steamBottle else {
             errorMessage = "Steam is not installed yet."
             return
@@ -495,9 +517,13 @@ final class AppModel: ObservableObject {
         logText = ""
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                let running = try self.storeManager.launchUI(bottle: bottle, runtime: runtime) { text in
-                    DispatchQueue.main.async { self.appendLog(text) }
-                }
+                let running = try restart
+                    ? self.storeManager.restartUI(bottle: bottle, runtime: runtime) { text in
+                        DispatchQueue.main.async { self.appendLog(text) }
+                    }
+                    : self.storeManager.launchUI(bottle: bottle, runtime: runtime) { text in
+                        DispatchQueue.main.async { self.appendLog(text) }
+                    }
                 DispatchQueue.main.async {
                     self.storeProcess = running.process
                     self.runningBottleID = bottle.id
