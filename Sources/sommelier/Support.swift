@@ -53,7 +53,7 @@ struct Arguments {
 
     static let valueFlags: Set<String> = [
         "exe", "name", "runtime", "recipe", "renderer", "source", "appid",
-        "tail", "kind", "arch", "path", "version",
+        "tail", "kind", "arch", "path",
     ]
 
     init(_ tokens: [String]) {

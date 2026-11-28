@@ -13,6 +13,14 @@ struct CLI {
 
     func main(_ tokens: [String]) -> Int32 {
         let args = Arguments(tokens)
+        if args.has("version") {
+            print("sommelier \(Self.version)")
+            return 0
+        }
+        if args.has("help") {
+            printHelp()
+            return 0
+        }
         guard let command = args.positional.first else {
             printHelp()
             return 0

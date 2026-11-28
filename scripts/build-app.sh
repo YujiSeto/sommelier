@@ -43,7 +43,7 @@ codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || echo "warning: ad-hoc
 
 echo "==> Zipping"
 rm -f "$ZIP"
-ditto -c -k --keepParent "$APP" "$ZIP"
+COPYFILE_DISABLE=1 ditto -c -k --norsrc --keepParent "$APP" "$ZIP"
 
 echo ""
 echo "Built $APP"
