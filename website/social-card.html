@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Sommelier social card</title>
+<style>
+  @page { size: 1200px 630px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #0b0908;
+    color: #f7f0e7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .glow {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(620px 480px at 1010px 620px, rgba(240,163,94,.34), transparent 68%),
+      radial-gradient(700px 380px at 110px 80px, rgba(120,70,40,.14), transparent 70%);
+  }
+  .card {
+    position: relative; z-index: 1;
+    width: 1200px; height: 630px;
+    padding: 58px 64px;
+    display: grid;
+    grid-template-columns: 1fr 548px;
+    gap: 34px;
+    align-items: center;
+  }
+  .brand { display: flex; align-items: center; gap: 15px; margin-bottom: 31px; }
+  .brand img { width: 62px; height: 62px; border-radius: 14px; }
+  .brand span { font-size: 28px; font-weight: 750; letter-spacing: -.035em; }
+  .line { width: 44px; height: 4px; border-radius: 2px; background: #f0a35e; margin-bottom: 15px; }
+  .eyebrow { margin: 0 0 17px; font-size: 12px; font-weight: 800; letter-spacing: .14em; color: #f0a35e; }
+  h1 { margin: 0; font-size: 58px; line-height: 1.01; letter-spacing: -.055em; font-weight: 780; }
+  h1 span { color: #f0a35e; }
+  .sub { margin: 21px 0 0; font-size: 20px; line-height: 1.4; color: #b8a99a; max-width: 470px; }
+  .meta { margin: 14px 0 0; font-size: 13px; font-weight: 650; color: #f7f0e7; }
+  .bottom { margin: 34px 0 0; font-size: 12.5px; color: #8d7f72; }
+  .url { margin: 15px 0 0; font-size: 13px; font-weight: 700; color: #f0a35e; }
+  .shot { position: relative; }
+  .shot img {
+    width: 100%; display: block; border-radius: 17px;
+    border: 1px solid rgba(255,244,232,.16);
+    box-shadow: 0 32px 70px rgba(0,0,0,.58);
+  }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="card">
+    <div class="copy">
+      <div class="brand"><img src="assets/icon.png" alt=""><span>Sommelier</span></div>
+      <div class="line"></div>
+      <p class="eyebrow">WINDOWS GAMES ON APPLE SILICON</p>
+      <h1>Windows games.<br><span>On your Mac.</span></h1>
+      <p class="sub">Wine + Steam + the Metal Engine (DXMT), set up in one click.</p>
+      <p class="meta">Free &amp; open source &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; macOS 14+</p>
+      <p class="bottom">Tested catalog &nbsp;·&nbsp; Doctor that fixes &nbsp;·&nbsp; one Steam</p>
+      <p class="url">yujiseto.github.io/sommelier</p>
+    </div>
+    <div class="shot"><img src="assets/library.jpg" alt="Sommelier Library"></div>
+  </div>
+</body>
+</html>

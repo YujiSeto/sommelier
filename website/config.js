@@ -9,5 +9,5 @@ window.SOMMELIER_SITE = {
   github: "https://github.com/YujiSeto/sommelier",
   releases: "https://github.com/YujiSeto/sommelier/releases/latest",
   sponsors: "https://github.com/sponsors/YujiSeto",
-  buyMeACoffee: ""
+  buyMeACoffee: "https://buymeacoffee.com/yujiseto"
 };
