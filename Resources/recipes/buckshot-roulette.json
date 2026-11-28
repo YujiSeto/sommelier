@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "author": "Sommelier contributors",
+  "updatedAt": "2026-11-28",
+  "status": "unverified",
+  "id": "buckshot-roulette",
+  "title": "Buckshot Roulette",
+  "steamAppID": 2835570,
+  "engine": "Godot 4",
+  "summary": "Godot 4 horror game. Godot renders with Vulkan directly, so DXVK does not apply.",
+  "notes": "Godot talks to Vulkan, which MoltenVK already translates to Metal. Install DXVK only for Direct3D games. Not yet verified on Apple Silicon by this project.",
+  "steps": [],
+  "sources": [
+    "https://store.steampowered.com/app/2835570/"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "author": "Sommelier contributors",
+  "updatedAt": "2026-11-28",
+  "status": "unverified",
+  "id": "content-warning",
+  "title": "Content Warning",
+  "steamAppID": 2881650,
+  "engine": "Unity",
+  "summary": "Unity co-op filming game. VC++ runtime plus DXVK is the usual baseline.",
+  "notes": "Multiplayer relies on Steam; run the Windows Steam client from the same bottle. Not yet verified on Apple Silicon by this project.",
+  "steps": [
+    {
+      "type": "winetricks",
+      "verbs": [
+        "vcrun2022"
+      ]
+    }
+  ],
+  "environment": {
+    "DXVK_ASYNC": "1"
+  },
+  "sources": [
+    "https://store.steampowered.com/app/2881650/",
+    "https://www.protondb.com/app/2881650"
+  ]
+}

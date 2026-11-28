@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "author": "Sommelier contributors",
+  "updatedAt": "2026-11-28",
+  "status": "unverified",
+  "id": "unity-dx11",
+  "title": "Unity (generic Direct3D 11)",
+  "engine": "Unity",
+  "summary": "Starting point for Unity games without a dedicated recipe: VC++ runtime plus DXVK.",
+  "notes": "Select this recipe manually. Unity covers a huge share of Windows indie games. If a game still fails, check the log for a missing DLL; vcrun2019 and dotnet48 are the next usual suspects.",
+  "steps": [
+    {
+      "type": "winetricks",
+      "verbs": [
+        "vcrun2022"
+      ]
+    }
+  ],
+  "environment": {
+    "DXVK_ASYNC": "1"
+  }
+}

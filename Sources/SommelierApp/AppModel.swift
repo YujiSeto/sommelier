@@ -1,0 +1,451 @@
+import AppKit
+import Foundation
+import SommelierKit
+import SwiftUI
+
+/// Observable state for the app. All Wine work happens off the main queue; the
+/// model publishes updates back on it.
+final class AppModel: ObservableObject {
+    enum Section: String, CaseIterable, Identifiable {
+        case library
+        case runtimes
+        case recipes
+        case doctor
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .library: return "Library"
+            case .runtimes: return "Runtimes"
+            case .recipes: return "Recipes"
+            case .doctor: return "Doctor"
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .library: return "square.grid.2x2"
+            case .runtimes: return "shippingbox"
+            case .recipes: return "book.closed"
+            case .doctor: return "stethoscope"
+            }
+        }
+    }
+
+    @Published var section: Section = .library
+    @Published var bottles: [Bottle] = []
+    @Published var runtimes: [WineRuntime] = []
+    @Published var recipes: [Recipe] = []
+    @Published var recipeIssues: [RecipeLoadIssue] = []
+    @Published var doctorReport: DoctorReport?
+    @Published var selectedBottleID: String?
+    @Published var runningBottleID: String?
+    @Published var logText: String = ""
+    @Published var statusMessage: String = ""
+    @Published var errorMessage: String?
+
+    @Published var installingRuntimeID: String?
+    @Published var installProgress: Double = 0
+    @Published var installMessage: String = ""
+    @Published var installingDXVKFor: String?
+
+    @Published var scannedGames: [ScannedGame] = []
+    @Published var isScanning = false
+    @Published var showingAddGame = false
+    @Published var lastExitStatus: Int32?
+
+    let store = BottleStore()
+    let runtimesManager = RuntimeManager()
+    let recipeStore = RecipeStore()
+    let scanner = GameScanner()
+    let runner = WineRunner()
+
+    private var runningProcess: RunningProcess?
+
+    init() {
+        refresh()
+        scanGames()
+    }
+
+    // MARK: - Derived state
+
+    var selectedBottle: Bottle? {
+        guard let id = selectedBottleID else { return nil }
+        return bottles.first { $0.id == id }
+    }
+
+    var defaultRuntime: WineRuntime? {
+        runtimesManager.defaultRuntime()
+    }
+
+    var isBusy: Bool { installingRuntimeID != nil || installingDXVKFor != nil }
+
+    var isRunningSelected: Bool {
+        guard let id = selectedBottleID else { return false }
+        return runningBottleID == id
+    }
+
+    func runtime(for bottle: Bottle) -> WineRuntime? {
+        runtimes.first { $0.id == bottle.runtimeID }
+    }
+
+    func recipe(for bottle: Bottle) -> Recipe? {
+        guard let id = bottle.recipeID else { return nil }
+        return recipes.first { $0.id == id }
+    }
+
+    func isDXVKInstalled(_ bottle: Bottle) -> Bool {
+        ComponentInstaller().isInstalled(ComponentCatalog.dxvkMacOS, in: bottle)
+    }
+
+    // MARK: - Loading
+
+    func refresh() {
+        bottles = store.list()
+        runtimes = runtimesManager.installed()
+        let loaded = recipeStore.load()
+        recipes = loaded.recipes
+        recipeIssues = loaded.issues
+        doctorReport = Doctor(runtimes: runtimesManager, bottles: store).run()
+
+        if let id = selectedBottleID, !bottles.contains(where: { $0.id == id }) {
+            selectedBottleID = bottles.first?.id
+        }
+        if selectedBottleID == nil {
+            selectedBottleID = bottles.first?.id
+        }
+        if runningBottleID == nil, let id = selectedBottleID {
+            logText = LogStore.latestText(bottleID: id)
+        }
+    }
+
+    func selectBottle(_ id: String?) {
+        selectedBottleID = id
+        guard let id, runningBottleID == nil else { return }
+        logText = LogStore.latestText(bottleID: id)
+    }
+
+    func scanGames() {
+        guard !isScanning else { return }
+        isScanning = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let games = self.scanner.scanAll()
+            DispatchQueue.main.async {
+                self.scannedGames = games
+                self.isScanning = false
+            }
+        }
+    }
+
+    // MARK: - Bottles
+
+    func createBottle(
+        name: String,
+        executable: URL,
+        runtimeID: String,
+        recipeID: String?,
+        renderer: Renderer,
+        source: GameSource = .manual,
+        appID: String? = nil
+    ) {
+        do {
+            let game = GameTarget(executablePath: executable.path, source: source, appID: appID)
+            let bottle = try store.create(
+                name: name.isEmpty ? executable.deletingPathExtension().lastPathComponent : name,
+                game: game,
+                runtimeID: runtimeID,
+                recipeID: recipeID,
+                renderer: renderer
+            )
+            showingAddGame = false
+            refresh()
+            selectBottle(bottle.id)
+            statusMessage = "Created bottle \(bottle.name)"
+        } catch {
+            errorMessage = describe(error)
+        }
+    }
+
+    func deleteBottle(_ bottle: Bottle) {
+        if runningBottleID == bottle.id {
+            stop()
+        }
+        if let runtime = runtime(for: bottle) {
+            runner.shutdown(bottle: bottle, runtime: runtime)
+        }
+        do {
+            try store.delete(id: bottle.id)
+            if selectedBottleID == bottle.id { selectedBottleID = nil }
+            refresh()
+            statusMessage = "Deleted \(bottle.name)"
+        } catch {
+            errorMessage = describe(error)
+        }
+    }
+
+    func setRenderer(_ renderer: Renderer, for bottle: Bottle) {
+        update(bottle) { $0.renderer = renderer }
+    }
+
+    func setRuntime(_ runtimeID: String, for bottle: Bottle) {
+        update(bottle) { $0.runtimeID = runtimeID }
+    }
+
+    func setRecipe(_ recipeID: String?, for bottle: Bottle) {
+        update(bottle) { $0.recipeID = recipeID }
+    }
+
+    func setArguments(_ text: String, for bottle: Bottle) {
+        let args = text.split(separator: " ").map(String.init).filter { !$0.isEmpty }
+        update(bottle) { $0.game.arguments = args }
+    }
+
+    func setEnvironment(_ text: String, for bottle: Bottle) {
+        update(bottle) { $0.environment = Self.parseKeyValues(text) }
+    }
+
+    func setDLLOverrides(_ text: String, for bottle: Bottle) {
+        update(bottle) { $0.dllOverrides = Self.parseKeyValues(text) }
+    }
+
+    func setCompatibility(_ status: CompatStatus, for bottle: Bottle) {
+        update(bottle) { $0.compat = status }
+    }
+
+    private func update(_ bottle: Bottle, _ mutate: (inout Bottle) -> Void) {
+        do {
+            try store.update(id: bottle.id) { mutate(&$0) }
+            refresh()
+        } catch {
+            errorMessage = describe(error)
+        }
+    }
+
+    // MARK: - Playing
+
+    func play(_ bottle: Bottle) {
+        guard runningBottleID == nil else { return }
+        runningBottleID = bottle.id
+        selectedBottleID = bottle.id
+        logText = ""
+        lastExitStatus = nil
+
+        let recipe = recipe(for: bottle)
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let game = try self.runner.launch(bottle: bottle, recipe: recipe, options: .init()) { text in
+                    DispatchQueue.main.async { self.appendLog(text) }
+                }
+                DispatchQueue.main.async {
+                    self.runningProcess = game.process
+                    self.statusMessage = "Running \(bottle.name)"
+                    game.process.onExit { status in
+                        DispatchQueue.main.async {
+                            self.runningProcess = nil
+                            self.runningBottleID = nil
+                            self.lastExitStatus = status
+                            self.refresh()
+                            if let id = self.selectedBottleID {
+                                self.logText = LogStore.latestText(bottleID: id)
+                            }
+                            if status != 0 {
+                                self.statusMessage = "\(bottle.name) exited with status \(status)"
+                            }
+                        }
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.runningBottleID = nil
+                    self.errorMessage = self.describe(error)
+                }
+            }
+        }
+    }
+
+    func stop() {
+        runningProcess?.terminate()
+        if let bottle = selectedBottle, let runtime = runtime(for: bottle) {
+            DispatchQueue.global(qos: .userInitiated).async {
+                self.runner.shutdown(bottle: bottle, runtime: runtime)
+            }
+        }
+        runningProcess = nil
+        runningBottleID = nil
+        statusMessage = "Stopped"
+    }
+
+    private func appendLog(_ text: String) {
+        logText += text
+        if logText.count > 400_000 {
+            logText = String(logText.suffix(300_000))
+        }
+    }
+
+    // MARK: - Components
+
+    func installDXVK(for bottle: Bottle) {
+        guard installingDXVKFor == nil, let runtime = runtime(for: bottle) else {
+            if runtime(for: bottle) == nil {
+                errorMessage = "This bottle references a runtime that is not installed."
+            }
+            return
+        }
+        installingDXVKFor = bottle.id
+        installProgress = 0
+        installMessage = "Installing DXVK…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                _ = try self.runner.installDXVK(bottle: bottle, runtime: runtime, progress: { fraction, message in
+                    DispatchQueue.main.async {
+                        self.installProgress = fraction
+                        self.installMessage = message
+                    }
+                }, log: { line in
+                    DispatchQueue.main.async { self.installMessage = line }
+                })
+                DispatchQueue.main.async {
+                    self.installingDXVKFor = nil
+                    self.installProgress = 0
+                    self.installMessage = ""
+                    self.statusMessage = "DXVK installed"
+                    self.refresh()
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.installingDXVKFor = nil
+                    self.errorMessage = self.describe(error)
+                }
+            }
+        }
+    }
+
+    // MARK: - Runtimes
+
+    func installRuntime(_ catalog: CatalogRuntime) {
+        guard installingRuntimeID == nil else { return }
+        installingRuntimeID = catalog.id
+        installProgress = 0
+        installMessage = "Preparing \(catalog.displayName)…"
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let runtime = try self.runtimesManager.install(catalog, progress: { update in
+                    DispatchQueue.main.async {
+                        self.installMessage = update.message
+                        if let fraction = update.download?.fraction {
+                            self.installProgress = fraction
+                        }
+                    }
+                }, log: { line in
+                    DispatchQueue.main.async { self.installMessage = line }
+                })
+                DispatchQueue.main.async {
+                    self.installingRuntimeID = nil
+                    self.installProgress = 0
+                    self.installMessage = ""
+                    self.statusMessage = "Installed \(runtime.displayName)"
+                    self.refresh()
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.installingRuntimeID = nil
+                    self.installProgress = 0
+                    self.errorMessage = self.describe(error)
+                }
+            }
+        }
+    }
+
+    func installLatestRuntime() {
+        guard installingRuntimeID == nil else { return }
+        installingRuntimeID = "latest"
+        installMessage = "Looking up the latest Wine build…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let catalog = try RuntimeCatalog.fetchLatestWine()
+                DispatchQueue.main.async {
+                    self.installingRuntimeID = nil
+                    self.installRuntime(catalog)
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.installingRuntimeID = nil
+                    self.errorMessage = self.describe(error)
+                }
+            }
+        }
+    }
+
+    func addLocalRuntime(url: URL) {
+        do {
+            let name = url.deletingPathExtension().lastPathComponent
+            let runtime = try runtimesManager.addLocal(name: name, path: url)
+            refresh()
+            statusMessage = "Registered \(runtime.displayName)"
+        } catch {
+            errorMessage = describe(error)
+        }
+    }
+
+    func removeRuntime(_ runtime: WineRuntime) {
+        if bottles.contains(where: { $0.runtimeID == runtime.id }) {
+            errorMessage = "Delete the bottles that use this runtime first."
+            return
+        }
+        do {
+            try runtimesManager.remove(id: runtime.id)
+            refresh()
+            statusMessage = "Removed \(runtime.displayName)"
+        } catch {
+            errorMessage = describe(error)
+        }
+    }
+
+    // MARK: - Files
+
+    func reveal(_ url: URL) {
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
+    func openLogFolder(for bottle: Bottle) {
+        let directory = AppPaths.logDirectory(bottleID: bottle.id)
+        if FileManager.default.fileExists(atPath: directory.path) {
+            NSWorkspace.shared.open(directory)
+        }
+    }
+
+    func copyDoctorReport() {
+        guard let report = doctorReport else { return }
+        let text = report.checks.map { check in
+            let status: String
+            switch check.status {
+            case .ok: status = "OK"
+            case .warning: status = "WARN"
+            case .failure: status = "FAIL"
+            case .info: status = "INFO"
+            }
+            return "[\(status)] \(check.name): \(check.detail)"
+        }.joined(separator: "\n")
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        statusMessage = "Doctor report copied"
+    }
+
+    // MARK: - Helpers
+
+    static func parseKeyValues(_ text: String) -> [String: String] {
+        EnvironmentText.parse(text)
+    }
+
+    static func formatKeyValues(_ values: [String: String]) -> String {
+        EnvironmentText.format(values)
+    }
+
+    private func describe(_ error: Error) -> String {
+        (error as? SommelierError)?.description ?? error.localizedDescription
+    }
+}

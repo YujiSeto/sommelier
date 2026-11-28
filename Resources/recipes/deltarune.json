@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "author": "Sommelier contributors",
+  "updatedAt": "2026-11-28",
+  "status": "unverified",
+  "id": "deltarune",
+  "title": "DELTARUNE",
+  "steamAppID": 1671210,
+  "engine": "GameMaker",
+  "summary": "GameMaker RPG. Usually needs no Windows dependencies; DXVK is optional.",
+  "notes": "If you own the native macOS build, prefer it. For the Windows build, the game is lightweight and runs best windowed. Not yet verified on Apple Silicon by this project.",
+  "steps": [],
+  "environment": {
+    "DXVK_ASYNC": "1"
+  },
+  "sources": [
+    "https://store.steampowered.com/app/1671210/"
+  ]
+}

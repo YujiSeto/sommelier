@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "author": "Sommelier contributors",
+  "updatedAt": "2026-11-28",
+  "status": "unverified",
+  "id": "gamemaker-gms2",
+  "title": "GameMaker Studio 2 (generic)",
+  "engine": "GameMaker",
+  "summary": "Starting point for GameMaker games: no dependencies, DXVK for Direct3D 11.",
+  "notes": "Select this recipe manually. GameMaker games are light; if one refuses to start, try the WineD3D renderer and check whether the executable needs a 32-bit prefix.",
+  "steps": [],
+  "environment": {
+    "DXVK_ASYNC": "1"
+  }
+}

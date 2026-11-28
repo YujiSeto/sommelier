@@ -1,0 +1,234 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Sommelier recipe",
+  "description": "A shareable compatibility profile for one Windows game or one engine family.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "title",
+    "status",
+    "steps"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "Stable, lowercase kebab-case identifier."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Alternative titles used for fuzzy matching."
+    },
+    "steamAppID": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "engine": {
+      "type": "string",
+      "description": "Unity, GameMaker, Godot 4, Unreal, custom\u2026"
+    },
+    "status": {
+      "enum": [
+        "verified",
+        "playable",
+        "launchable",
+        "broken",
+        "unverified"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Host tools that must exist, for example cabextract."
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/step"
+      }
+    },
+    "launchArguments": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "testedOn": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/testReport"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "updatedAt": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    }
+  },
+  "definitions": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "winetricks",
+            "dllOverride",
+            "env",
+            "registry"
+          ]
+        },
+        "verbs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "winetricks verbs, for example vcrun2022 or dotnet48."
+        },
+        "name": {
+          "type": "string",
+          "description": "DLL name, environment key, or registry value name."
+        },
+        "value": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "description": "Full registry key for a registry step."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "winetricks"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "verbs"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "dllOverride"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name",
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "env"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name",
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "registry"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "key",
+              "name",
+              "value"
+            ]
+          }
+        }
+      ]
+    },
+    "testReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result"
+      ],
+      "properties": {
+        "macOS": {
+          "type": "string"
+        },
+        "chip": {
+          "type": "string"
+        },
+        "runtime": {
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "verified",
+            "playable",
+            "launchable",
+            "broken",
+            "unverified"
+          ]
+        },
+        "date": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

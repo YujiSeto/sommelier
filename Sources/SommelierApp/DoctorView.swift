@@ -1,0 +1,101 @@
+import SwiftUI
+
+import SommelierKit
+struct DoctorView: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                header
+
+                if let report = model.doctorReport {
+                    Card {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(report.checks.enumerated()), id: \.offset) { index, check in
+                                checkRow(check)
+                                if index < report.checks.count - 1 { Divider().padding(.vertical, 8) }
+                            }
+                        }
+                    }
+
+                    Text(report.isHealthy
+                         ? "Everything Sommelier needs is in place."
+                         : "Fix the red items before launching a game.")
+                        .font(.caption)
+                        .foregroundStyle(report.isHealthy ? .green : .orange)
+                } else {
+                    ProgressView().padding(30)
+                }
+
+                Card("What gets checked") {
+                    Text("macOS version, Apple Silicon, Rosetta 2, unified memory, free disk space, Metal, installed Wine runtimes, winetricks helpers, and any existing Game Porting Toolkit or CrossOver installation.")
+                        .font(.caption)
+                        .foregroundStyle(Theme.subtle)
+                }
+            }
+            .padding(26)
+            .frame(maxWidth: 860, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Doctor")
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                Text("\(HostInfo.chipName) · macOS \(HostInfo.macOSVersion) · \(HostInfo.memoryGB) GB")
+                    .font(.caption)
+                    .foregroundStyle(Theme.subtle)
+            }
+            Spacer()
+            Button {
+                model.copyDoctorReport()
+            } label: {
+                Label("Copy report", systemImage: "doc.on.doc")
+            }
+            .buttonStyle(.bordered)
+            .font(.caption)
+            Button {
+                model.refresh()
+            } label: {
+                Label("Re-check", systemImage: "arrow.clockwise")
+            }
+            .buttonStyle(.bordered)
+            .font(.caption)
+        }
+    }
+
+    private func checkRow(_ check: DoctorCheck) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: check.status.symbol)
+                .foregroundStyle(color(for: check.status))
+                .font(.system(size: 13))
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(check.name)
+                    .font(.callout.weight(.medium))
+                Text(check.detail)
+                    .font(.caption)
+                    .foregroundStyle(Theme.subtle)
+                    .textSelection(.enabled)
+                if let suggestion = check.suggestion {
+                    Text(suggestion)
+                        .font(.caption2)
+                        .foregroundStyle(color(for: check.status).opacity(0.9))
+                }
+            }
+            Spacer()
+        }
+    }
+
+    private func color(for status: DoctorCheck.Status) -> Color {
+        switch status {
+        case .ok: return .green
+        case .warning: return .orange
+        case .failure: return .red
+        case .info: return .secondary
+        }
+    }
+}

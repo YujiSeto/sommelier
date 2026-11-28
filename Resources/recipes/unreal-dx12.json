@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "author": "Sommelier contributors",
+  "updatedAt": "2026-11-28",
+  "status": "unverified",
+  "id": "unreal-dx12",
+  "title": "Unreal Engine 4/5 (generic)",
+  "engine": "Unreal",
+  "summary": "Direct3D 12 title: needs D3DMetal (Game Porting Toolkit) rather than DXVK.",
+  "notes": "DXVK on macOS only covers Direct3D 9/10/11. For Direct3D 12, register a Game Porting Toolkit runtime and set the renderer to D3DMetal. Expect heavy shader compilation on first launch.",
+  "steps": [
+    {
+      "type": "winetricks",
+      "verbs": [
+        "vcrun2022"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+# Troubleshooting
+
+Start with the two commands that answer most questions:
+
+```bash
+sommelier doctor
+sommelier logs "<game name>" --tail 150
+```
+
+The Doctor catches host problems (Rosetta, Metal, disk, missing runtime). The log
+contains the exact command, `WINEDLLOVERRIDES`, and everything Wine printed.
+
+## First launch takes a minute
+
+That is `wineboot -u` creating a ~350 MB prefix (registry, system DLLs, Mono and
+Gecko). It happens once per bottle. Later launches start in seconds.
+
+## The game exits immediately
+
+Look at the last 120 lines of the log for `err:module` or `Unhandled exception`.
+
+| Log signature | Meaning | Fix |
+| --- | --- | --- |
+| `0xc000007b`, `Unhandled exception` | Often a missing Visual C++ runtime | `sommelier winetricks "<game>" vcrun2022` |
+| `err:module:import_dll Library MSVCP140.dll` | Missing MSVC runtime | `vcrun2022` (or `vcrun2019` for older games) |
+| `err:module:import_dll Library d3dx9_43.dll` | DirectX 9 helper DLLs | `sommelier winetricks "<game>" d3dx9` |
+| `err:module:import_dll Library XAudio2_7.dll` | Legacy XAudio | `sommelier winetricks "<game>" xact` |
+| `wine: could not load kernel32.dll` | Broken/incomplete runtime | Reinstall the runtime |
+| `Failed to initialize graphics` | Renderer problem | Switch to WineD3D, or install DXVK |
+| `DXVK: ... failed` / Vulkan errors | DXVK cannot initialise | Renderer → WineD3D, update runtime |
+| `Unhandled page fault ... address 0000...` | Null deref, often shader/audio init | Try WineD3D; check the game's own support forums |
+
+You can also install dependencies directly without a recipe:
+
+```bash
+sommelier winetricks "My Game" vcrun2022
+```
+
+Winetricks needs network access the first time. `cabextract` (via
+`brew install cabextract`) helps with some installers; `doctor` warns if it is
+missing.
+
+## Black screen but audio plays
+
+Classic Direct3D initialisation failure. In the bottle's **Compatibility** card:
+
+1. Renderer → **WineD3D**. Relaunch.
+2. If that works, try **DXVK** again after reinstalling it.
+3. For Direct3D 12 titles, only **D3DMetal** (GPTK) is realistic.
+
+## The game runs but is slow
+
+- Lower resolution and disable fullscreen: `sommelier run "Game" -- -windowed -w 1280 -h 720`.
+- Turn off shadows, anti-aliasing and post-processing first.
+- Shader compilation stutter is normal for the first minutes with DXVK; keep
+  `DXVK_ASYNC=1` (the default Sommelier sets).
+- 2D indies are usually CPU-bound by translation; close other apps.
+- Check Activity Monitor: if `wine64-preloader` is at 100% of one core with low
+  GPU use, the game is CPU-limited by Wine, not by your Mac.
+
+## "DXVK is not installed" but I installed it
+
+The DLLs live in the **bottle's** prefix, not system-wide. Verify:
+
+```bash
+ls ~/Library/Application\ Support/Sommelier/bottles/*/prefix/drive_c/windows/system32/d3d11.dll
+```
+
+If the prefix was deleted while `bottle.json` kept the component marker, run
+`sommelier dxvk install "<game>"` again.
+
+## Multiplayer / Steam sign-in fails
+
+Games that use the Steam API need a **Windows** Steam client running inside the
+same prefix. Sommelier does not automate that yet. Outline:
+
+1. Create a bottle with the game.
+2. Download the Windows Steam installer.
+3. `sommelier run` it with the bottle's Wine (or install Steam into the prefix
+   manually), sign in, then launch the game through that Steam.
+
+Anti-cheat games (EAC, BattlEye) will still refuse to run.
+
+## Rosetta errors
+
+If `sommelier doctor` says Rosetta is missing:
+
+```bash
+softwareupdate --install-rosetta --agree-to-license
+```
+
+On macOS versions where Apple has already restricted Rosetta, x86-64 Wine may
+stop working entirely. An arm64 Wine + FEX backend is on the roadmap.
+
+## Checksum mismatch
+
+Sommelier refuses to unpack an archive that does not match the pinned SHA-256.
+Delete the cached file and retry:
+
+```bash
+rm -rf ~/Library/Application\ Support/Sommelier/cache/*.tar.xz*
+sommelier runtimes install latest
+```
+
+If it persists, the upstream release changed; file an issue with the runtime id.
+
+## A bottle is wedged
+
+Kill every Windows process in it:
+
+Stop the game from the app's Stop button, or kill the bottle's processes:
+
+```bash
+pkill -f "bottles/<bottle-id>"
+```
+
+The reliable reset is to delete the bottle (game files are untouched) and create
+it again:
+
+```bash
+sommelier bottles delete "Game" --yes
+```
+
+## Collect a useful bug report
+
+Please include:
+
+1. Chip and macOS version (`sommelier doctor` output).
+2. Runtime id (`sommelier runtimes list`).
+3. The bottle metadata: `sommelier bottles show "<game>" --json`.
+4. The full log file, not a screenshot: `sommelier logs "<game>" --tail 400`.
+5. The game's Steam app id, if any.
+
+Remove any personal paths from logs if you are not comfortable sharing them;
+they are local to your Mac.

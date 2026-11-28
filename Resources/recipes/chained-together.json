@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "author": "Sommelier contributors",
+  "updatedAt": "2026-11-28",
+  "status": "unverified",
+  "id": "chained-together",
+  "title": "Chained Together",
+  "steamAppID": 2567870,
+  "engine": "Unity",
+  "summary": "Unity co-op climbing game. Start with the VC++ runtime and DXVK; online play needs Windows Steam.",
+  "notes": "If the game exits immediately, check the log for a missing DLL and install vcrun2022 manually with winetricks. Not yet verified on Apple Silicon by this project.",
+  "steps": [
+    {
+      "type": "winetricks",
+      "verbs": [
+        "vcrun2022"
+      ]
+    }
+  ],
+  "environment": {
+    "DXVK_ASYNC": "1"
+  },
+  "sources": [
+    "https://store.steampowered.com/app/2567870/"
+  ]
+}

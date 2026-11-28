@@ -1,0 +1,204 @@
+# Architecture
+
+Sommelier is deliberately small: one Swift package, one library, two front ends
+(a SwiftUI app and a CLI), and no third-party dependencies. Everything that
+touches Wine goes through `SommelierKit`.
+
+## Goals and non-goals
+
+**Goals**
+
+- Make one Windows indie game run on Apple Silicon with as few decisions as
+  possible, while keeping every knob reachable when it does not.
+- Keep per-game state isolated and inspectable.
+- Make fixes reproducible and shareable (recipes).
+- Stay legal: no Wine, GPTK, CrossOver or game binaries in the repository.
+
+**Non-goals**
+
+- Reimplementing Wine or a graphics driver.
+- Bypassing DRM or anti-cheat.
+- Managing game purchases or downloads.
+- A cross-platform launcher (macOS only, by design).
+
+## Layers
+
+```
+Sommelier.app (SwiftUI)      sommelier (CLI)
+        │                          │
+        └──────── SommelierKit ────┘
+                     │
+         ┌───────────┼──────────────┐
+         ▼           ▼              ▼
+   Wine runtime   winetricks     DXVK archive
+   (Gcenx build)  (pinned)       (Gcenx build)
+```
+
+| File | Responsibility |
+| --- | --- |
+| `AppPaths` | The only place that knows the on-disk layout |
+| `WineRuntime`, `Bottle`, `Recipe` | Codable domain models |
+| `RuntimeManager` | Install/remove/discover runtimes |
+| `Downloader`, `HTTP`, `Hashing` | Network + SHA-256 verification |
+| `WinetricksManager` | Pinned winetricks download and execution |
+| `ComponentInstaller` | DXVK into a prefix |
+| `WineRunner` | Prefix boot, environment, recipe application, launch, shutdown |
+| `BottleStore` | `bottle.json` CRUD |
+| `RecipeStore` | Load/validate/merge recipes, match games |
+| `GameScanner` | Steam VDF/ACF parsing, executable ranking |
+| `Doctor` | Host and runtime checks |
+| `GameLog`, `LogStore` | Launch logs |
+| `sommelier` | Argument parsing, rendering, exit codes |
+| `SommelierApp` | `AppModel` (observable state) + SwiftUI views |
+
+## On-disk layout
+
+```
+~/Library/Application Support/Sommelier/
+  runtimes/<runtime-id>/runtime.json
+  runtimes/<runtime-id>/Wine Devel.app/...
+  bottles/<bottle-id>/bottle.json
+  bottles/<bottle-id>/prefix/            WINEPREFIX
+  logs/<bottle-id>/<timestamp>.log
+  recipes/<user overrides>.json
+  cache/<archive>.tar.xz, winetricks
+```
+
+`SOMMELIER_HOME` overrides the root. The test runner and CI use it to sandbox
+themselves. `SOMMELIER_RECIPES` adds recipe directories (colon-separated).
+
+A bottle id is the first eight hex characters of a UUID. It is stable, short
+enough to type, and used for both the metadata directory and the log directory.
+
+## Launch sequence
+
+`sommelier run` and the app's Play button both call `WineRunner.launch`:
+
+1. Resolve the runtime from `bottle.runtimeID`; fail with a clear message if it
+   is missing.
+2. Verify the game executable still exists.
+3. Create the log file **before** any slow work, so a failed `wineboot` is
+   diagnosable.
+4. If `prefix/drive_c/windows/system32` is absent, run `wineboot -u` with a
+   10-minute timeout. On success, the prefix is ~350 MB.
+5. If the bottle references a recipe, apply every step whose `stepID` is not in
+   `bottle.appliedSteps`. Each successful step is saved immediately.
+6. Compose the environment (see below).
+7. `Process.start` the Wine loader with the Windows executable path, the
+   recipe/bottle/extra arguments, and the game's directory as the working
+   directory.
+8. Stream merged stdout/stderr to the log and to the caller. Update
+   `lastPlayedAt`. Return a handle with the PID and log URL.
+9. On exit, close the log and invoke callbacks. `RunningProcess.onExit` handles
+   the case where the game exits before an observer attaches (common for tiny
+   test binaries).
+
+`sommelier selftest` exercises steps 4 and 7 with `cmd.exe /c echo` without
+touching the user's games.
+
+## Environment contract
+
+| Variable | Value |
+| --- | --- |
+| `WINEPREFIX` | `bottles/<id>/prefix` (always wins over recipe/bottle values) |
+| `WINEARCH` | `win64` during prefix creation |
+| `WINEDEBUG` | `-all`, or `warn+all` with `--debug` |
+| `WINEDLLOVERRIDES` | bottle overrides + renderer overrides, `;`-separated |
+| `PATH` | Wine's `bin` first, then Homebrew/system paths |
+| `DXVK_ASYNC` | `1` when DXVK is active |
+| `MVK_CONFIG_LOG_LEVEL` | `0` normally, `3` in debug |
+
+Renderer → overrides:
+
+- `dxvk`: `d3d10core=native,builtin`, `d3d11=native,builtin`
+- `wined3d`: `d3d10core=builtin`, `d3d11=builtin` (defeats installed DXVK DLLs)
+- `auto`: DXVK overrides only if the DLLs exist in the prefix
+- `d3dmetal`: no overrides; GPTK ships its own
+
+DLL overrides are **not** persisted when derived from the renderer; changing the
+renderer takes effect immediately without editing `bottle.json`.
+
+## Recipe lifecycle
+
+1. `RecipeStore` loads every `*.json` from the search paths; later paths win.
+2. Each recipe is validated (`schemaVersion`, id shape, step completeness).
+   Invalid files are reported, never silently ignored.
+3. A recipe is selected explicitly (`--recipe` / the picker) or auto-matched by
+   Steam app id, title or alias.
+4. `WineRunner.apply` runs steps in order:
+   - `winetricks`: `/bin/bash winetricks -q <verbs>` with the bottle's prefix
+   - `dllOverride`: merged into `bottle.dllOverrides`
+   - `env`: merged into `bottle.environment`
+   - `registry`: `wine reg add <key> /v <name> /d <value> /f`
+5. The step id (`env:FOO:1`, `dll:xaudio2_7:native,builtin`, …) is appended and
+   `bottle.json` is saved. Re-running is a no-op.
+
+A failing step aborts the launch and leaves the bottle unchanged for that step,
+so the next run resumes from the failure instead of replaying everything.
+
+## Runtime installation
+
+1. Reuse a cached archive only if its SHA-256 matches the pinned catalog value.
+2. Otherwise download to `<archive>.part` with progress, verify, then move.
+3. `tar -xJf` into `runtimes/.staging-*`.
+4. If the archive contains a single `.app`, move it under
+   `runtimes/<id>/`; otherwise move the tree.
+5. Locate the loader (`Contents/Resources/wine/bin/wine`, `bin/wine`, or a
+   bounded search for GPTK/CrossOver layouts).
+6. Run `wine --version` as a probe. This also reveals a missing Rosetta before
+   the user's first game.
+7. Write `runtime.json`.
+
+Nothing is installed system-wide and no sudo is required.
+
+## Process and log handling
+
+`ProcessRunner` merges stdout/stderr into one pipe, reads it on a background
+queue, and keeps a byte buffer plus an optional streaming handler. Timeouts
+send SIGTERM and then SIGKILL five seconds later. `GameLog` appends with a lock
+and never throws into the game path; logging failures are ignored by design.
+
+## Testing
+
+XCTest needs a full Xcode installation; Sommelier is built with the Command Line
+Tools. `sommelier-tests` is therefore a plain executable with a tiny assertion
+harness (70 checks): hashing, parsing, recipe validation/override, bottle CRUD,
+runtime discovery, environment composition, DXVK detection, executable ranking,
+logs and Doctor. It runs offline and in CI:
+
+```bash
+swift run sommelier-tests
+```
+
+The integration path (real Wine, prefix boot, process launch) is covered
+manually by `sommelier selftest`, because it needs a 226 MB runtime.
+
+## Packaging
+
+`scripts/build-app.sh` builds all products, copies the GUI binary, CLI, Info.plist,
+icon and recipes into `dist/Sommelier.app`, ad-hoc signs it, and zips it.
+`scripts/make-icon.swift` regenerates the icon with AppKit drawing.
+
+The GUI uses `@StateObject` view models instead of `@State` because the SwiftUI
+`State` macro's compiler plugin only ships with Xcode. This keeps the project
+buildable with the free Command Line Tools.
+
+## Security posture
+
+- No network calls except: pinned runtime archives, GitHub's release API,
+  DXVK, and the pinned winetricks script.
+- Every downloaded archive is verified against a SHA-256 compiled into the app.
+- No telemetry, analytics, accounts, or auto-update channel.
+- Trust boundary: a Wine runtime is executable code. Users can also register
+  local GPTK/CrossOver installations, which are trusted as-is.
+- The app never asks for admin rights.
+
+## Known architectural debt
+
+- x86-64 Wine depends on Rosetta; an arm64 Wine + FEX backend is required for
+  the post-Rosetta era.
+- Steam support is read-only scanning, not bottle provisioning.
+- The GUI has no automated UI test; the snapshot helper used during development
+  could not rasterize `NavigationSplitView`.
+- The runtime catalog is compiled in; refreshing it requires a release. A signed
+  remote catalog is the obvious next step.

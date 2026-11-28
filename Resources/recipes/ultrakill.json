@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "author": "Sommelier contributors",
+  "updatedAt": "2026-11-28",
+  "status": "unverified",
+  "id": "ultrakill",
+  "title": "ULTRAKILL",
+  "steamAppID": 1229490,
+  "engine": "Unity",
+  "summary": "Unity Direct3D 11 shooter. Install the Visual C++ runtime, then use DXVK.",
+  "notes": "Unity's Windows player links the MSVC runtime dynamically; vcrun2022 fixes most '0xc000007b' startup failures. Not yet verified on Apple Silicon by this project. Heavy effects and shadows are the first settings to lower on a laptop.",
+  "steps": [
+    {
+      "type": "winetricks",
+      "verbs": [
+        "vcrun2022"
+      ]
+    }
+  ],
+  "environment": {
+    "DXVK_ASYNC": "1"
+  },
+  "sources": [
+    "https://store.steampowered.com/app/1229490/",
+    "https://www.protondb.com/app/1229490"
+  ]
+}

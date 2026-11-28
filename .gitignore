@@ -1,0 +1,23 @@
+# Build artifacts
+.build/
+dist/
+*.xcodeproj
+
+# Intermediate icon set (the built .icns is committed)
+packaging/AppIcon.iconset/
+
+# Local caches: downloaded Wine runtimes, test prefixes, logs
+.cache/
+.tmp/
+*.tar.xz
+*.tar.gz
+*.zip
+
+# macOS
+.DS_Store
+._*
+
+# Editor
+.vscode/
+.idea/
+*.swp

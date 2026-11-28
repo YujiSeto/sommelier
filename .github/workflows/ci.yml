@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: swift --version && xcodebuild -version
+
+      - name: Build (release)
+        run: swift build -c release
+
+      - name: Run tests
+        run: swift run -c release sommelier-tests
+
+      - name: Validate recipes
+        run: .build/release/sommelier recipes validate Resources/recipes/*.json
+
+      - name: Assemble Sommelier.app
+        run: ./scripts/build-app.sh release
+
+      - name: Verify bundle
+        run: |
+          test -x dist/Sommelier.app/Contents/MacOS/Sommelier
+          test -x dist/Sommelier.app/Contents/Resources/bin/sommelier
+          test -f dist/Sommelier.app/Contents/Resources/recipes/pizza-tower.json
+          codesign --verify --deep --strict dist/Sommelier.app || true
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sommelier-macos-arm64
+          path: dist/Sommelier-*.zip
+          if-no-files-found: error
