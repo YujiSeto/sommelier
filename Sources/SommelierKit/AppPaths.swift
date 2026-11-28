@@ -73,6 +73,38 @@ public enum AppPaths {
         return paths
     }
 
+    /// Directories that may contain app resources (`steam/`, `recipes/`, …).
+    public static var assetSearchPaths: [URL] {
+        var paths: [URL] = []
+        if let extra = ProcessInfo.processInfo.environment["SOMMELIER_ASSETS"], !extra.isEmpty {
+            paths.append(URL(fileURLWithPath: (extra as NSString).expandingTildeInPath, isDirectory: true))
+        }
+        if let resource = Bundle.main.resourceURL {
+            paths.append(resource)
+        }
+        let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+        paths.append(cwd.appendingPathComponent("Resources", isDirectory: true))
+        paths.append(cwd)
+
+        let executable = URL(fileURLWithPath: CommandLine.arguments.first ?? "").resolvingSymlinksInPath()
+        let executableDirectory = executable.deletingLastPathComponent()
+        paths.append(executableDirectory)
+        paths.append(executableDirectory.deletingLastPathComponent())
+        paths.append(executableDirectory.deletingLastPathComponent().appendingPathComponent("Resources", isDirectory: true))
+        return paths
+    }
+
+    /// Finds a bundled resource, for example `steam/steamwebhelper.exe`.
+    public static func asset(_ relativePath: String) -> URL? {
+        for base in assetSearchPaths {
+            let candidate = base.appendingPathComponent(relativePath)
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                return candidate
+            }
+        }
+        return nil
+    }
+
     public static func bottleDirectory(id: String) -> URL {
         bottles.appendingPathComponent(id, isDirectory: true)
     }

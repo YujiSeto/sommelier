@@ -11,6 +11,8 @@ with a log.
   `sommelier doctor` output.
 - **Improve a recipe** you already use: add the exact winetricks verb, DLL
   override or launch argument that made it work.
+- **Test a store**: try Steam sign-in and a game install, and report the log.
+  Epic/GOG/Amazon launcher research is especially useful.
 - **Code**: Swift in `Sources/`, docs in `docs/`. No third-party dependencies
   please; the project builds offline and with the Command Line Tools alone.
 
@@ -87,8 +89,10 @@ username; keep the rest.
 
 ## Scope and legal
 
-- No game binaries, no Wine/GPTK/CrossOver redistribution, no DRM or anti-cheat
-  circumvention.
+- No game binaries, no Steam/Epic/GOG client redistribution, no Wine/GPTK/
+  CrossOver redistribution, no DRM or anti-cheat circumvention.
+- Store bottles use the official clients, signed in by the user. Do not add
+  credential storage, token extraction or download-API workarounds.
 - Recipes describe configuration only; they must not ship proprietary DLLs.
 - Be kind. Technical disagreement is fine; dismissing someone's game report is
   not.

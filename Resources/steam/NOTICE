@@ -1,0 +1,7 @@
+steamwebhelper-wrapper.c
+Copyright (c) notpop and contributors
+Licensed under the MIT License.
+Adapted from https://github.com/notpop/steam-on-m1-wine
+
+The compiled steamwebhelper.exe in this directory is built from that source
+by the Sommelier project. It contains no Valve code.

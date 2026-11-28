@@ -4,6 +4,42 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-11-28
+
+### Added
+
+- **Store bottles**: install the Windows Steam client in one click, let Steam
+  download/update games, and launch them from Sommelier via `-applaunch`.
+- Steam CEF shim (`Resources/steam`): a 67 KB MIT wrapper that forces
+  `--disable-gpu --single-process`, fixing the hidden/black 2026 Steam UI under
+  Wine. Checksum-pinned; source and rebuild script included.
+- Manifest-size patching plus `steam.cfg` so Steam does not repair the shim
+  away; failures leave updates enabled instead of locking Steam out.
+- `sommelier store list|install|open|games|play|repair`.
+- Stores tab in the app: installation progress, "Open Steam", repair, and a
+  list of games Steam installed with Play buttons.
+- Store bottles are hidden from the game library and counted separately.
+
+### Changed
+
+- Bottle metadata gains an optional `store` field; bottles written by 0.1.0
+  still decode.
+- Version bumped to 0.2.0.
+
+### Verified
+
+- Clean Steam install through Sommelier in 47 s (2.4 MB installer + ~2 GB
+  client), shim installed in `cef.win7x64`, manifest patched, login window
+  renders at 705×440 with `--single-process` and zero `LogonFailure` entries.
+- 83 offline tests pass.
+
+### Known limitations
+
+- Signing in and downloading a game through Steam still needs a real account;
+  not exercised by this project yet.
+- Epic, GOG and Amazon are marked planned, not implemented.
+- Steam client updates are pinned; games still update normally.
+
 ## [0.1.0] — 2026-11-28
 
 First public, usable slice. Verified on an M5 Pro (24 GB), macOS 27.0.1.

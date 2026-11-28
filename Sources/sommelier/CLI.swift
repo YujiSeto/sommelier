@@ -8,8 +8,9 @@ struct CLI {
     let recipes = RecipeStore()
     let scanner = GameScanner()
     let runner = WineRunner()
+    let storeManager = StoreManager()
 
-    static let version = "0.1.0"
+    static let version = "0.2.0"
 
     func main(_ tokens: [String]) -> Int32 {
         let args = Arguments(tokens)
@@ -54,6 +55,8 @@ struct CLI {
                 return try dxvkCommand(Array(args.positional.dropFirst()), args)
             case "winetricks":
                 return try winetricksCommand(args)
+            case "store", "stores":
+                return try storeCommand(Array(args.positional.dropFirst()), args)
             case "selftest":
                 return try selfTestCommand(args)
             default:
@@ -304,17 +307,22 @@ struct CLI {
         let action = subcommands.first ?? "list"
         switch action {
         case "list":
-            let bottles = store.list()
+            let allBottles = store.list()
+            let bottles = allBottles.filter { !$0.isStore }
             if args.has("json") {
-                printJSON(bottles)
+                printJSON(allBottles)
                 return 0
             }
-            guard !bottles.isEmpty else {
-                print("No bottles yet.")
-                print(Terminal.dim("Create one with: sommelier play --exe /path/to/game.exe"))
+            if bottles.isEmpty {
+                print("No game bottles yet.")
+                if allBottles.contains(where: { $0.isStore }) {
+                    print(Terminal.dim("Store bottles are managed with `sommelier store list`."))
+                } else {
+                    print(Terminal.dim("Create one with: sommelier play --exe /path/to/game.exe"))
+                }
                 return 0
             }
-            print(Terminal.bold("Bottles (\(bottles.count))"))
+            print(Terminal.bold("Game bottles (\(bottles.count))"))
             for bottle in bottles {
                 print("  \(Terminal.cyan(bottle.name))  \(Terminal.dim("[\(bottle.id)]"))")
                 print("    \(bottle.compat.displayName) · \(bottle.runtimeID) · \(bottle.renderer.displayName)")
@@ -612,6 +620,147 @@ struct CLI {
         return 0
     }
 
+    // MARK: - stores
+
+    private func storeCommand(_ subcommands: [String], _ args: Arguments) throws -> Int32 {
+        let action = subcommands.first ?? "list"
+        switch action {
+        case "list":
+            let definitions = StoreCatalog.all
+            if args.has("json") {
+                printJSON(definitions.map { definition -> [String: String] in
+                    let installed = storeManager.bottle(for: definition.kind)?.id ?? ""
+                    return [
+                        "kind": definition.kind.rawValue,
+                        "name": definition.kind.displayName,
+                        "support": definition.support.label,
+                        "bottle": installed,
+                    ]
+                })
+                return 0
+            }
+            print(Terminal.bold("Stores"))
+            for definition in definitions {
+                let badge: String
+                switch definition.support {
+                case .supported: badge = Terminal.green("●")
+                case .planned: badge = Terminal.dim("○")
+                }
+                let installed = storeManager.bottle(for: definition.kind)
+                let status = installed.map { "installed [\($0.id)]" } ?? definition.support.label
+                print("  \(badge) \(definition.kind.displayName.padding(toLength: 14, withPad: " ", startingAt: 0)) \(status)")
+                print(Terminal.dim("     \(definition.tagline)"))
+            }
+            return 0
+
+        case "install":
+            guard let raw = subcommands.dropFirst().first, let kind = StoreKind(rawValue: raw) else {
+                throw SommelierError.io("usage: sommelier store install <steam>")
+            }
+            let runtime = try resolveRuntime(args)
+            let bottle = try storeManager.install(
+                kind,
+                runtime: runtime,
+                progress: { progress in
+                    if let fraction = progress.fraction {
+                        Terminal.progress(progress.message, fraction: fraction)
+                    } else {
+                        Terminal.clearProgress()
+                        print("  \(progress.message)")
+                    }
+                },
+                log: { line in
+                    if args.has("verbose") {
+                        print(Terminal.dim(line), terminator: line.hasSuffix("\n") ? "" : "\n")
+                    }
+                }
+            )
+            Terminal.clearProgress()
+            print(Terminal.green("✓ \(kind.displayName) installed [\(bottle.id)]"))
+            print("  Open it with: sommelier store open \(kind.rawValue)")
+            return 0
+
+        case "open":
+            guard let raw = subcommands.dropFirst().first, let kind = StoreKind(rawValue: raw) else {
+                throw SommelierError.io("usage: sommelier store open <steam>")
+            }
+            guard let bottle = storeManager.bottle(for: kind) else {
+                throw SommelierError.io("\(kind.displayName) is not installed. Run: sommelier store install \(kind.rawValue)")
+            }
+            let runtime = try runtimes.requireRuntime(bottle.runtimeID)
+            print(Terminal.bold("Opening \(kind.displayName)"))
+            let game = try storeManager.launchUI(bottle: bottle, runtime: runtime) { output in
+                if args.has("verbose") { print(output, terminator: "") }
+            }
+            print(Terminal.dim("  log: \(game.logURL.path)"))
+            print(Terminal.dim("  pid: \(game.process.pid) — Ctrl-C to stop"))
+            let status = game.process.wait()
+            return status == 0 ? 0 : 1
+
+        case "games":
+            guard let raw = subcommands.dropFirst().first, let kind = StoreKind(rawValue: raw) else {
+                throw SommelierError.io("usage: sommelier store games <steam>")
+            }
+            guard let bottle = storeManager.bottle(for: kind) else {
+                throw SommelierError.io("\(kind.displayName) is not installed.")
+            }
+            let games = storeManager.installedGames(in: bottle)
+            if args.has("json") {
+                printJSON(games)
+                return 0
+            }
+            if games.isEmpty {
+                print("No games installed by \(kind.displayName) yet.")
+                print(Terminal.dim("Open the store, sign in, and install a game — it will appear here."))
+                return 0
+            }
+            print(Terminal.bold("\(kind.displayName) games (\(games.count))"))
+            for game in games {
+                let mark = game.isInstalled ? Terminal.green("●") : Terminal.yellow("○")
+                print("  \(mark) \(game.name)  \(Terminal.dim("appid \(game.appID)"))")
+            }
+            return 0
+
+        case "play":
+            let positional = Array(subcommands.dropFirst())
+            guard positional.count >= 2,
+                  let kind = StoreKind(rawValue: positional[0]),
+                  let bottle = storeManager.bottle(for: kind) else {
+                throw SommelierError.io("usage: sommelier store play <steam> <appid>")
+            }
+            let games = storeManager.installedGames(in: bottle)
+            guard let game = games.first(where: { $0.appID == positional[1] })
+                ?? games.first(where: { $0.name.lowercased() == positional[1].lowercased() }) else {
+                throw SommelierError.io("No installed game matches '\(positional[1])'. Run `sommelier store games \(kind.rawValue)`.")
+            }
+            let runtime = try runtimes.requireRuntime(bottle.runtimeID)
+            print("Launching \(game.name) through \(kind.displayName)…")
+            let running = try storeManager.play(game, in: bottle, runtime: runtime) { output in
+                if args.has("verbose") { print(output, terminator: "") }
+            }
+            print(Terminal.dim("  log: \(running.logURL.path)"))
+            let status = running.process.wait()
+            return status == 0 ? 0 : 1
+
+        case "repair":
+            guard let raw = subcommands.dropFirst().first, let kind = StoreKind(rawValue: raw) else {
+                throw SommelierError.io("usage: sommelier store repair <steam>")
+            }
+            guard let bottle = storeManager.bottle(for: kind) else {
+                throw SommelierError.io("\(kind.displayName) is not installed.")
+            }
+            let runtime = try runtimes.requireRuntime(bottle.runtimeID)
+            try storeManager.prepareSteam(bottle: bottle, runtime: runtime) { line in
+                print(Terminal.dim(line))
+            }
+            print(Terminal.green("✓ \(kind.displayName) UI shim and update lock re-applied"))
+            return 0
+
+        default:
+            throw SommelierError.io("unknown store subcommand '\(action)'. Try list, install, open, games, play, repair.")
+        }
+    }
+
     // MARK: - selftest
 
     private func selfTestCommand(_ args: Arguments) throws -> Int32 {
@@ -739,6 +888,14 @@ struct CLI {
           sommelier runtimes remove <id>
           sommelier dxvk install <id|name>
           sommelier winetricks <id|name> <verb> [verb…]
+
+        \(Terminal.bold("STORES"))
+          sommelier store list
+          sommelier store install steam
+          sommelier store open steam
+          sommelier store games steam
+          sommelier store play steam <appid>
+          sommelier store repair steam
 
         \(Terminal.bold("RECIPES"))
           sommelier recipes list

@@ -5,7 +5,7 @@ struct LibraryView: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        if model.bottles.isEmpty {
+        if model.gameBottles.isEmpty {
             OnboardingView()
         } else {
             HStack(spacing: 0) {
@@ -37,7 +37,7 @@ struct LibraryView: View {
             .padding(.vertical, 12)
 
             List(selection: selection) {
-                ForEach(model.bottles) { bottle in
+                ForEach(model.gameBottles) { bottle in
                     BottleRow(bottle: bottle)
                         .tag(bottle.id)
                         .listRowSeparator(.hidden)

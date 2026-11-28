@@ -10,13 +10,13 @@ games that never got a macOS build. (It is unrelated to Google's Chrome OS
 
 <p align="center"><img src="docs/icon.png" width="120" alt="Sommelier icon"></p>
 
-> **Status: 0.1.0, early.** Developed and verified on an M5 Pro (24 GB) running
+> **Status: 0.2.0, early.** Developed and verified on an M5 Pro (24 GB) running
 > macOS 27.0.1 with Wine 11.21: runtime installation, prefix creation, launching
-> a real Windows PE, DXVK installation into a prefix, recipe application and the
-> CLI/GUI all work end-to-end. No full 3D game has been verified *by this
-> project* yet — that is the next milestone, and community reports are what will
-> fill the compatibility table. Treat the bundled recipes as starting points,
-> not guarantees.
+> a real Windows PE, DXVK installation, recipe application, the CLI/GUI, and the
+> new **Steam store bottle** (install → patched CEF UI → login window) all work
+> end-to-end. Signing in and downloading a game needs a real Steam account, so
+> that last step is yours to confirm. No full 3D game has been verified *by this
+> project* yet. Treat the bundled recipes as starting points, not guarantees.
 
 ## Why this exists
 
@@ -39,6 +39,10 @@ instead of a silent crash.
 
 - **One bottle per game.** Separate prefixes mean one game's DLL overrides and
   registry edits cannot break another.
+- **Store bottles.** Install the **Windows** Steam client in one click, sign in,
+  and let Steam download/update games itself. Sommelier lists what Steam
+  installed and launches it through Steam so DRM and the Steam API keep working.
+  Epic, GOG and Amazon use the same architecture and are next.
 - **Verified runtimes.** Downloads pinned Wine builds from GitHub and checks
   their SHA-256 before unpacking. No Wine is bundled in this repository.
 - **Real graphics options.** DXVK (Direct3D 10/11 → Vulkan → MoltenVK → Metal),
@@ -131,10 +135,12 @@ ln -sf "$PWD/.build/release/sommelier" /usr/local/bin/sommelier
 ### App
 
 1. Open Sommelier. It offers to install a Wine runtime (~226 MB, one time).
-2. **Add Game** → pick a game from the Steam library, or choose any Windows
-   `.exe` (itch.io, GOG, a downloaded build).
-3. Press **Play**. The first launch creates the prefix and can take a minute.
-4. If it does not work, open the **Log** card and run **Doctor**; both are
+2. **Stores → Install Steam** if you want Steam to download the games for you.
+   The first run downloads Steam's own ~2 GB client. Sign in inside Steam.
+3. Or **Add Game** → pick a game from the macOS Steam library, or choose any
+   Windows `.exe` (itch.io, GOG offline installer, a downloaded build).
+4. Press **Play**. The first launch creates the prefix and can take a minute.
+5. If it does not work, open the **Log** card and run **Doctor**; both are
    designed to tell you what to do next.
 
 ### CLI
@@ -149,7 +155,13 @@ sommelier runtimes install latest
 # 3. Find games in your Steam library
 sommelier scan
 
-# 4. Create a bottle and launch
+# 4a. Or install the Windows Steam client and use Steam itself
+sommelier store install steam
+sommelier store open steam          # sign in there
+sommelier store games steam         # games Steam installed
+sommelier store play steam 2231450  # launch by app id
+
+# 4b. Or create a bottle for a single executable and launch it
 sommelier play --exe "/path/to/Game.exe" --name "Game"
 
 # Later
@@ -158,11 +170,50 @@ sommelier run "Game" --debug -- -windowed
 sommelier logs "Game" --tail 120
 ```
 
+## Stores, and why the Windows client is the answer
+
+The macOS Steam client can **never** launch a Windows-only game: it asks
+Steam's CDN for a macOS depot, doesn't find one, and shows the game as
+unsupported. No setting, plugin or launcher can change that. CrossOver gets
+around it the same way Sommelier now does: it installs the **Windows** Steam
+client into a Wine bottle, where Steam sees a Windows PC and behaves normally.
+
+What the Stores tab does:
+
+1. Downloads Valve's `SteamSetup.exe` and installs it silently into a dedicated
+   bottle (not redistributed; fetched from Valve at install time).
+2. Lets Steam's first run download the ~2 GB client and commit its manifest.
+3. Renames Steam's `steamwebhelper.exe` and drops in a **67 KB MIT-licensed
+   shim** that adds `--disable-gpu --single-process`. Without it, the 2026 CEF
+   UI paints a hidden/black window under Wine. The shim is checksum-pinned and
+   built from source in [`Resources/steam`](Resources/steam).
+4. Patches Steam's local file manifest for the shim's size and adds
+   `steam.cfg`, so Steam does not "repair" the shim away on the next launch.
+5. Opens Steam in its own window. You sign in there; Sommelier never sees your
+   password or Steam Guard code.
+6. Reads `steamapps/appmanifest_*.acf` inside the bottle and lists the games
+   Steam installed. **Play** runs `Steam.exe -applaunch <appid>`, so updates,
+   DLC, Workshop and the Steam API keep working.
+
+Steam's own client updates are paused by `steam.cfg` (game updates are not).
+To update Steam: remove `steam.cfg`, open Steam once, then run
+`sommelier store repair steam`.
+
+Epic, GOG and Amazon use the same store-bottle machinery. They are marked
+**planned** because each launcher has its own CEF/anti-cheat problems and needs
+testing before it is advertised as working.
+
 ## Commands
 
 | Command | What it does |
 | --- | --- |
 | `sommelier doctor [--json]` | Host, Rosetta, Metal, disk and runtime checks |
+| `sommelier store list` | Store support and installation state |
+| `sommelier store install steam` | Install the Windows Steam client |
+| `sommelier store open steam` | Open Steam (sign in there) |
+| `sommelier store games steam` | List the games Steam installed |
+| `sommelier store play steam <appid>` | Launch a game through Steam |
+| `sommelier store repair steam` | Re-apply the CEF shim and update lock |
 | `sommelier runtimes list \| available` | Installed and downloadable runtimes |
 | `sommelier runtimes install <id\|latest>` | Download, verify and unpack Wine |
 | `sommelier runtimes add <name> <path>` | Register GPTK/CrossOver/Wine you already have |
@@ -251,8 +302,12 @@ More detail: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 - **Direct3D 12 without GPTK** is not supported; DXVK on MoltenVK is not a
   viable D3D12 path on macOS.
 - **32-bit** games rely on Wine's WoW64 support; some old installers still fail.
-- **Steam integration** stops at scanning: you point Sommelier at an `.exe`. It
-  does not sign in to Steam, download games, or inject launch options.
+- **Store coverage** is Steam today. Epic, GOG and Amazon are planned; their
+  launchers need their own CEF fixes and testing.
+- **Steam client updates are paused** so the UI shim survives. Games still
+  update; the client itself needs the manual repair step above.
+- **Sommelier never handles store credentials.** Sign-in happens in the store's
+  own window; there is no account storage or token extraction.
 - **Windows-only launchers** (Rockstar, Ubisoft, Epic) are hit or miss.
 - **No notarization yet.** Releases are ad-hoc signed; Gatekeeper needs a
   right-click-Open on first run.
@@ -262,6 +317,8 @@ More detail: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 
 ## Roadmap
 
+- [x] Store bottles: Windows Steam client, CEF shim, game scanning and launch
+- [ ] Sign in and install a real game through the Store tab (needs a test account)
 - [ ] Verify and mark the first real games `playable` / `verified` on M-series
 - [ ] Native arm64 Wine + FEX backend before Rosetta disappears
 - [ ] One-click "install Windows Steam into this bottle" for multiplayer indies
@@ -292,6 +349,9 @@ Architecture notes: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **Apple's Game Porting Toolkit** and **CrossOver** are proprietary and are
   never redistributed here. If you use GPTK, you obtained it from Apple and are
   bound by its license; CrossOver requires a CodeWeavers license.
+- **Steam's client** is downloaded from Valve's CDN at install time and is not
+  redistributed. The `steamwebhelper` shim is MIT, built from
+  [`Resources/steam`](Resources/steam), and contains no Valve code.
 - Sommelier does not download games, bypass DRM, or modify Steam.
 - Thanks to Gcenx for the macOS Wine and DXVK builds, the WineHQ and winetricks
   communities, and the DXVK/MoltenVK maintainers.

@@ -419,6 +419,73 @@ test("Doctor produces a stable report") {
     _ = report.isHealthy
 }
 
+// MARK: - Stores
+
+test("Bottles written before store support still decode") {
+    let store = BottleStore()
+    let game = try makeGameFile(in: sandbox.appendingPathComponent("games/legacy"), named: "Legacy.exe")
+    let bottle = try store.create(
+        name: "Legacy",
+        game: GameTarget(executablePath: game.path),
+        runtimeID: "fake"
+    )
+    let data = try JSONCoding.encode(bottle)
+    var object = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+    object.removeValue(forKey: "store")
+    let legacyData = try JSONSerialization.data(withJSONObject: object)
+    let decoded = try JSONCoding.decode(Bottle.self, from: legacyData)
+    check(decoded.store == nil, "missing store key decodes as nil")
+    check(!decoded.isStore, "legacy bottle is a game bottle")
+    try store.delete(id: bottle.id)
+}
+
+test("Store catalog marks Steam supported and the rest planned") {
+    checkEqual(StoreCatalog.definition(for: .steam).support, .supported, "Steam is supported")
+    checkEqual(StoreCatalog.definition(for: .steam).installerURL?.scheme, "https", "Steam installer is https")
+    check(StoreCatalog.all.contains { $0.support == .planned }, "other stores are explicitly planned")
+    checkEqual(StoreCatalog.all.count, 4, "four stores defined")
+}
+
+test("Store bottle scans Steam manifests inside its prefix") {
+    let store = BottleStore()
+    let bottle = try store.createStoreBottle(kind: .steam, runtimeID: "fake")
+    let steamapps = bottle.prefixURL.appendingPathComponent("drive_c/Program Files (x86)/Steam/steamapps")
+    try FileManager.default.createDirectory(at: steamapps, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(
+        at: steamapps.appendingPathComponent("common/Pizza Tower"),
+        withIntermediateDirectories: true
+    )
+
+    let manifest = """
+    "AppState"
+    {
+        "appid"       "2231450"
+        "name"        "Pizza Tower"
+        "installdir"  "Pizza Tower"
+        "StateFlags"  "4"
+    }
+    """
+    try write(manifest, to: steamapps.appendingPathComponent("appmanifest_2231450.acf"))
+    try write(
+        #""AppState" { "appid" "228980" "name" "Steamworks Common Redistributables" "installdir" "Steamworks Shared" }"#,
+        to: steamapps.appendingPathComponent("appmanifest_228980.acf")
+    )
+
+    let games = StoreManager().installedGames(in: bottle)
+    checkEqual(games.count, 1, "redistributables are skipped")
+    checkEqual(games.first?.name, "Pizza Tower", "game name")
+    checkEqual(games.first?.appID, "2231450", "app id")
+    checkEqual(games.first?.isInstalled, true, "install directory exists")
+    checkEqual(games.first?.store, .steam, "store kind")
+    try store.delete(id: bottle.id)
+}
+
+test("Bundled Steam CEF shim matches its pinned checksum") {
+    let url = try StoreManager().wrapperBinary()
+    checkEqual(url.lastPathComponent, "steamwebhelper.exe", "shim file name")
+    checkEqual(try Hashing.sha256(ofFileAt: url), StoreManager.steamWrapperSHA256, "shim checksum")
+}
+
 // MARK: - Summary
 
 print("")

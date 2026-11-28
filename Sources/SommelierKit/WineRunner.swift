@@ -305,6 +305,61 @@ public final class WineRunner {
         return RunningGame(bottle: updated, log: log, process: process, command: command)
     }
 
+    /// Runs an arbitrary Windows executable in an existing bottle.
+    ///
+    /// Used by store integration: Steam itself, or `Steam.exe -applaunch <id>`.
+    /// The caller is responsible for the prefix and any store patches.
+    public func run(
+        bottle: Bottle,
+        executable: URL,
+        arguments: [String],
+        options: LaunchOptions = LaunchOptions(),
+        onOutput: ((String) -> Void)? = nil
+    ) throws -> RunningGame {
+        let runtime = try runtimes.requireRuntime(bottle.runtimeID)
+        let binary = try runtime.wineBinary()
+        guard FileManager.default.fileExists(atPath: executable.path) else {
+            throw SommelierError.invalidExecutable(executable.path)
+        }
+
+        let environment = environment(
+            for: bottle,
+            runtime: runtime,
+            extraEnvironment: [:],
+            debug: options.debug
+        )
+        let command = [binary.path, executable.path] + arguments
+        let log = try GameLog(bottleID: bottle.id, header: [
+            "=== Sommelier launch \(Self.timestamp()) ===",
+            "Bottle:   \(bottle.name) [\(bottle.id)]\(bottle.store.map { " · \($0.displayName)" } ?? "")",
+            "Runtime:  \(runtime.displayName) (\(runtime.version), \(runtime.arch.rawValue))",
+            "Executable: \(executable.path)",
+            "Command:  \(command.joined(separator: " "))",
+            "WINEPREFIX: \(bottle.prefixURL.path)",
+            "--- output ---",
+        ])
+
+        do {
+            let process = try ProcessRunner.start(
+                binary,
+                arguments: [executable.path] + arguments,
+                environment: environment,
+                currentDirectory: executable.deletingLastPathComponent()
+            ) { text in
+                log.append(text)
+                onOutput?(text)
+            }
+            process.onExit { [weak log] _ in
+                log?.append("\n--- exited ---\n")
+                log?.close()
+            }
+            return RunningGame(bottle: bottle, log: log, process: process, command: command)
+        } catch {
+            log.close()
+            throw error
+        }
+    }
+
     /// Stops every Windows process in this bottle (wineserver -k).
     public func shutdown(bottle: Bottle, runtime: WineRuntime) {
         let binary = (try? runtime.wineBinary()) ?? runtime.installURL

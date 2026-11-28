@@ -121,6 +121,53 @@ it again:
 sommelier bottles delete "Game" --yes
 ```
 
+## Steam (Stores tab)
+
+**Steam opens no window, or a 1×1/black window.** The CEF shim is missing or
+Steam overwrote it. Run:
+
+```bash
+sommelier store repair steam
+sommelier store open steam
+```
+
+Then check that the helper is single-process:
+
+```bash
+ps aux | grep steamwebhelper | grep single-process
+```
+
+You should see one `steamwebhelper_real.exe ... --disable-gpu --single-process`.
+
+**Startup log says "Suppressing Steam update" and nothing starts.** Steam wants
+to repair its helper but updates are pinned. `store repair steam` re-patches the
+manifest; if it cannot, remove the lock and let Steam repair:
+
+```bash
+find ~/Library/Application\ Support/Sommelier/bottles -path "*Steam/steam.cfg" -delete
+sommelier store open steam
+```
+
+Then let Steam finish updating and run `sommelier store repair steam`.
+
+**Sign-in fails / "No Connection".** The single-process shim is what fixes
+Wine's winsock/TLS path for CEF. Confirm the shim is active (`store repair
+steam`) and that the Mac itself has network access. Sommelier never sees or
+stores the password; type it into Steam's window.
+
+**Games installed in Steam do not appear.** Press the refresh button in the
+Stores tab (or `sommelier store games steam`). Steam writes an app manifest only
+after a download completes. If the game is installed but missing, check that it
+was installed into this bottle's default library.
+
+**Updating the Steam client.** Remove `steam.cfg`, open Steam once and let it
+update, then `sommelier store repair steam`. Game updates are unaffected and
+keep working through Steam.
+
+**Epic / GOG / Amazon.** Not implemented yet: they are marked *planned* in the
+Stores tab. GOG games are DRM-free and can already be installed from their
+offline installers with `sommelier play --exe`.
+
 ## Collect a useful bug report
 
 Please include:

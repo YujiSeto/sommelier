@@ -67,6 +67,29 @@ public final class BottleStore {
         return bottle
     }
 
+    /// Creates a bottle for a store launcher. The Windows executable does not
+    /// exist yet (it is installed into the prefix afterwards), so the usual
+    /// "executable must exist" check is skipped.
+    public func createStoreBottle(kind: StoreKind, runtimeID: String, name: String? = nil) throws -> Bottle {
+        try AppPaths.ensureDirectories()
+        let definition = StoreCatalog.definition(for: kind)
+        let id = Bottle.makeID()
+        let launcher = AppPaths.bottlePrefix(id: id)
+            .appendingPathComponent("drive_c")
+            .appendingPathComponent(definition.launcherRelativePath)
+
+        let bottle = Bottle(
+            id: id,
+            name: name ?? definition.kind.displayName,
+            game: GameTarget(executablePath: launcher.path, source: .manual),
+            runtimeID: runtimeID,
+            store: kind
+        )
+        try FileManager.default.createDirectory(at: bottle.directoryURL, withIntermediateDirectories: true)
+        try save(bottle)
+        return bottle
+    }
+
     /// Removes the bottle, its prefix and its logs.
     public func delete(id: String, removeLogs: Bool = true) throws {
         let directory = AppPaths.bottleDirectory(id: id)

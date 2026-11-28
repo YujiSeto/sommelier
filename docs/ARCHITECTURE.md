@@ -46,6 +46,7 @@ Sommelier.app (SwiftUI)      sommelier (CLI)
 | `BottleStore` | `bottle.json` CRUD |
 | `RecipeStore` | Load/validate/merge recipes, match games |
 | `GameScanner` | Steam VDF/ACF parsing, executable ranking |
+| `StoreCatalog`, `StoreManager` | Store definitions, installer flow, CEF shim, installed-game scanning |
 | `Doctor` | Host and runtime checks |
 | `GameLog`, `LogStore` | Launch logs |
 | `sommelier` | Argument parsing, rendering, exit codes |
@@ -151,6 +152,65 @@ so the next run resumes from the failure instead of replaying everything.
 
 Nothing is installed system-wide and no sudo is required.
 
+## Store bottles
+
+A store bottle is an ordinary `Bottle` with `store` set (currently `.steam`)
+and a launcher such as `C:\Program Files (x86)\Steam\Steam.exe` instead of a
+game executable. It is excluded from the game library and shown in the Stores
+tab. The rationale is simple: the macOS store client cannot download Windows
+builds, while the Windows client inside a bottle sees a Windows PC and does
+everything itself.
+
+`StoreManager.install` runs:
+
+1. Create a store bottle (executable validation skipped; it does not exist yet)
+   and boot its prefix.
+2. Download the vendor installer to `cache/stores/<kind>/` and run it silently
+   (`/S` for Steam's NSIS installer, `msiexec /i … /quiet` for MSI stores).
+3. Steam only installs a bootstrap; its first launch downloads the real client
+   (~2 GB). Sommelier waits for **`package/steam_client_win32.installed`**,
+   not the visible window: the client can paint its UI before the update is
+   committed, and killing it in that window corrupts the install.
+4. Shut Steam down gracefully and patch it (below).
+5. Store the launcher path and mark the bottle ready.
+
+### The Steam CEF shim
+
+Steam 2026 uses CEF 126. Under Wine it either paints a hidden/black window or
+loses its UI because the out-of-process NetworkService trips a winsock/TLS bug.
+The fix is to make the web helper run as a single, software-rendered process:
+
+```
+steamwebhelper.exe  (67 KB shim)  →  steamwebhelper_real.exe --disable-gpu --single-process …
+```
+
+`prepareSteam` (run before every store launch) is idempotent:
+
+- For each 64-bit `bin/cef/cef.*` directory, preserve Valve's binary as
+  `steamwebhelper_real.exe` and install the shim as `steamwebhelper.exe`.
+- Patch the size entry for that helper in
+  `package/steam_client_win32.installed`. Steam verifies installed sizes at
+  startup; without this it "repairs" the 67 KB shim and throws it away.
+- Write `steam.cfg` with `BootStrapperInhibitAll=enable` so the bootstrapper
+  does not re-extract the helper. If the manifest could not be patched, remove
+  the lock instead so Steam can repair itself rather than refusing to start.
+
+The shim is MIT, built from `Resources/steam/steamwebhelper-wrapper.c`
+(adapted from notpop/steam-on-m1-wine), and its SHA-256 is pinned in
+`StoreManager.steamWrapperSHA256`. It contains no Valve code.
+
+### Games and launches
+
+`installedGames` reads `steamapps/appmanifest_*.acf` inside the prefix (VDF
+pairs), skips redistributables, and reports whether `common/<installdir>`
+exists. Playing a game runs `Steam.exe -applaunch <appid>`: Steam stays the
+owner of DRM, updates, DLC and the Steam API, so Sommelier does not need to
+find or guess the game's executable.
+
+This design deliberately does **not** use undocumented store APIs, does not
+store credentials, and does not bypass DRM. The Windows client is the official
+one, signed in by the user.
+
 ## Process and log handling
 
 `ProcessRunner` merges stdout/stderr into one pipe, reads it on a background
@@ -162,7 +222,7 @@ and never throws into the game path; logging failures are ignored by design.
 
 XCTest needs a full Xcode installation; Sommelier is built with the Command Line
 Tools. `sommelier-tests` is therefore a plain executable with a tiny assertion
-harness (70 checks): hashing, parsing, recipe validation/override, bottle CRUD,
+harness (83 checks): hashing, parsing, recipe validation/override, bottle CRUD,
 runtime discovery, environment composition, DXVK detection, executable ranking,
 logs and Doctor. It runs offline and in CI:
 
@@ -202,3 +262,8 @@ buildable with the free Command Line Tools.
   could not rasterize `NavigationSplitView`.
 - The runtime catalog is compiled in; refreshing it requires a release. A signed
   remote catalog is the obvious next step.
+- Store support is Steam-first. Epic/GOG/Amazon need per-launcher work and will
+  reuse the same bottle + installer + CEF-shim pattern.
+- The CEF shim depends on Steam's current binary layout (`bin/cef/cef.*`,
+  `steamwebhelper.exe`). A major Steam client change can break it; `store repair`
+  is the recovery path.

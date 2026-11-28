@@ -31,6 +31,8 @@ struct RootView: View {
         switch model.section {
         case .library:
             LibraryView()
+        case .stores:
+            StoresView()
         case .runtimes:
             RuntimesView()
         case .recipes:
@@ -80,8 +82,8 @@ struct SidebarView: View {
                         Text(section.title)
                             .font(.callout.weight(model.section == section ? .semibold : .regular))
                         Spacer()
-                        if section == .library, !model.bottles.isEmpty {
-                            Text("\(model.bottles.count)")
+                        if section == .library, !model.gameBottles.isEmpty {
+                            Text("\(model.gameBottles.count)")
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -126,7 +128,7 @@ struct SidebarView: View {
                     .padding(.bottom, 8)
             }
 
-            Text("v0.1.0")
+            Text("v0.2.0")
                 .font(.system(size: 9, design: .monospaced))
                 .foregroundStyle(Theme.subtle.opacity(0.7))
                 .padding(.horizontal, 8)

@@ -8,6 +8,7 @@ import SwiftUI
 final class AppModel: ObservableObject {
     enum Section: String, CaseIterable, Identifiable {
         case library
+        case stores
         case runtimes
         case recipes
         case doctor
@@ -17,6 +18,7 @@ final class AppModel: ObservableObject {
         var title: String {
             switch self {
             case .library: return "Library"
+            case .stores: return "Stores"
             case .runtimes: return "Runtimes"
             case .recipes: return "Recipes"
             case .doctor: return "Doctor"
@@ -26,6 +28,7 @@ final class AppModel: ObservableObject {
         var icon: String {
             switch self {
             case .library: return "square.grid.2x2"
+            case .stores: return "storefront"
             case .runtimes: return "shippingbox"
             case .recipes: return "book.closed"
             case .doctor: return "stethoscope"
@@ -55,13 +58,20 @@ final class AppModel: ObservableObject {
     @Published var showingAddGame = false
     @Published var lastExitStatus: Int32?
 
+    @Published var storeGames: [StoreGame] = []
+    @Published var installingStore: StoreKind?
+    @Published var storeInstallFraction: Double?
+    @Published var storeInstallMessage = ""
+
     let store = BottleStore()
     let runtimesManager = RuntimeManager()
     let recipeStore = RecipeStore()
     let scanner = GameScanner()
     let runner = WineRunner()
+    let storeManager = StoreManager()
 
     private var runningProcess: RunningProcess?
+    private var storeProcess: RunningProcess?
 
     init() {
         refresh()
@@ -72,7 +82,16 @@ final class AppModel: ObservableObject {
 
     var selectedBottle: Bottle? {
         guard let id = selectedBottleID else { return nil }
-        return bottles.first { $0.id == id }
+        return gameBottles.first { $0.id == id }
+    }
+
+    /// Games managed directly by Sommelier. Store bottles live in the Stores tab.
+    var gameBottles: [Bottle] {
+        bottles.filter { !$0.isStore }
+    }
+
+    var steamBottle: Bottle? {
+        bottles.first { $0.store == .steam }
     }
 
     var defaultRuntime: WineRuntime? {
@@ -109,11 +128,17 @@ final class AppModel: ObservableObject {
         recipeIssues = loaded.issues
         doctorReport = Doctor(runtimes: runtimesManager, bottles: store).run()
 
-        if let id = selectedBottleID, !bottles.contains(where: { $0.id == id }) {
-            selectedBottleID = bottles.first?.id
+        let playableBottles = gameBottles
+        if let id = selectedBottleID, !playableBottles.contains(where: { $0.id == id }) {
+            selectedBottleID = playableBottles.first?.id
         }
         if selectedBottleID == nil {
-            selectedBottleID = bottles.first?.id
+            selectedBottleID = playableBottles.first?.id
+        }
+        if let steam = steamBottle {
+            storeGames = storeManager.installedGames(in: steam)
+        } else {
+            storeGames = []
         }
         if runningBottleID == nil, let id = selectedBottleID {
             logText = LogStore.latestText(bottleID: id)
@@ -267,12 +292,16 @@ final class AppModel: ObservableObject {
 
     func stop() {
         runningProcess?.terminate()
-        if let bottle = selectedBottle, let runtime = runtime(for: bottle) {
+        storeProcess?.terminate()
+        if let id = runningBottleID,
+           let bottle = bottles.first(where: { $0.id == id }),
+           let runtime = runtime(for: bottle) {
             DispatchQueue.global(qos: .userInitiated).async {
                 self.runner.shutdown(bottle: bottle, runtime: runtime)
             }
         }
         runningProcess = nil
+        storeProcess = nil
         runningBottleID = nil
         statusMessage = "Stopped"
     }
@@ -281,6 +310,129 @@ final class AppModel: ObservableObject {
         logText += text
         if logText.count > 400_000 {
             logText = String(logText.suffix(300_000))
+        }
+    }
+
+    // MARK: - Stores
+
+    func installSteam() {
+        guard installingStore == nil else { return }
+        guard let runtime = defaultRuntime else {
+            errorMessage = "Install a Wine runtime first, in the Runtimes tab."
+            return
+        }
+        installingStore = .steam
+        storeInstallFraction = 0
+        storeInstallMessage = "Preparing Steam…"
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                _ = try self.storeManager.install(.steam, runtime: runtime, progress: { update in
+                    DispatchQueue.main.async {
+                        self.storeInstallMessage = update.message
+                        self.storeInstallFraction = update.fraction
+                    }
+                }, log: { line in
+                    DispatchQueue.main.async {
+                        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !trimmed.isEmpty { self.storeInstallMessage = trimmed }
+                    }
+                })
+                DispatchQueue.main.async {
+                    self.installingStore = nil
+                    self.storeInstallFraction = nil
+                    self.storeInstallMessage = ""
+                    self.refresh()
+                    self.section = .stores
+                    self.statusMessage = "Steam is ready — open it and sign in"
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.installingStore = nil
+                    self.errorMessage = self.describe(error)
+                }
+            }
+        }
+    }
+
+    func openSteam() {
+        guard let bottle = steamBottle else {
+            errorMessage = "Steam is not installed yet."
+            return
+        }
+        guard let runtime = runtime(for: bottle) else {
+            errorMessage = "The runtime for the Steam bottle is missing."
+            return
+        }
+        logText = ""
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let running = try self.storeManager.launchUI(bottle: bottle, runtime: runtime) { text in
+                    DispatchQueue.main.async { self.appendLog(text) }
+                }
+                DispatchQueue.main.async {
+                    self.storeProcess = running.process
+                    self.runningBottleID = bottle.id
+                    self.statusMessage = "Steam is running"
+                    running.process.onExit { _ in
+                        DispatchQueue.main.async {
+                            self.storeProcess = nil
+                            self.runningBottleID = nil
+                            self.refreshStoreGames()
+                        }
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.errorMessage = self.describe(error)
+                }
+            }
+        }
+    }
+
+    func repairSteam() {
+        guard let bottle = steamBottle, let runtime = runtime(for: bottle) else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                try self.storeManager.prepareSteam(bottle: bottle, runtime: runtime)
+                DispatchQueue.main.async {
+                    self.statusMessage = "Steam UI shim re-applied"
+                }
+            } catch {
+                DispatchQueue.main.async { self.errorMessage = self.describe(error) }
+            }
+        }
+    }
+
+    func refreshStoreGames() {
+        guard let bottle = steamBottle else {
+            storeGames = []
+            return
+        }
+        storeGames = storeManager.installedGames(in: bottle)
+    }
+
+    func playStoreGame(_ game: StoreGame) {
+        guard let bottle = steamBottle, let runtime = runtime(for: bottle) else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let running = try self.storeManager.play(game, in: bottle, runtime: runtime) { text in
+                    DispatchQueue.main.async { self.appendLog(text) }
+                }
+                DispatchQueue.main.async {
+                    self.storeProcess = running.process
+                    self.runningBottleID = bottle.id
+                    self.statusMessage = "Launching \(game.name) through Steam"
+                    running.process.onExit { _ in
+                        DispatchQueue.main.async {
+                            self.storeProcess = nil
+                            self.runningBottleID = nil
+                        }
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async { self.errorMessage = self.describe(error) }
+            }
         }
     }
 

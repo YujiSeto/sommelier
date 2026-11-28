@@ -250,6 +250,8 @@ public struct Bottle: Codable, Identifiable, Hashable, Sendable {
     public var lastPlayedAt: Date?
     public var compat: CompatStatus
     public var notes: String
+    /// Set for store bottles (Steam, Epic, GOG, Amazon). `nil` means a game bottle.
+    public var store: StoreKind?
 
     public init(
         id: String = Bottle.makeID(),
@@ -264,7 +266,8 @@ public struct Bottle: Codable, Identifiable, Hashable, Sendable {
         createdAt: Date = Date(),
         lastPlayedAt: Date? = nil,
         compat: CompatStatus = .unverified,
-        notes: String = ""
+        notes: String = "",
+        store: StoreKind? = nil
     ) {
         self.id = id
         self.name = name
@@ -279,7 +282,10 @@ public struct Bottle: Codable, Identifiable, Hashable, Sendable {
         self.lastPlayedAt = lastPlayedAt
         self.compat = compat
         self.notes = notes
+        self.store = store
     }
+
+    public var isStore: Bool { store != nil }
 
     public var prefixURL: URL { AppPaths.bottlePrefix(id: id) }
     public var directoryURL: URL { AppPaths.bottleDirectory(id: id) }

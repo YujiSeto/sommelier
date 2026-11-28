@@ -36,6 +36,7 @@ if [[ -f packaging/AppIcon.icns ]]; then
     cp packaging/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 fi
 cp -R Resources/recipes "$APP/Contents/Resources/recipes"
+cp -R Resources/steam "$APP/Contents/Resources/steam"
 
 # Ad-hoc signature: enough for local use. Friends must right-click → Open the
 # first time, or run `xattr -dr com.apple.quarantine Sommelier.app`.
