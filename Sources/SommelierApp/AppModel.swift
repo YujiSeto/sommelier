@@ -276,6 +276,23 @@ final class AppModel: ObservableObject {
         GraphicsRecommendation.current(displaySize: NSScreen.main?.frame.size)
     }
 
+    /// Steam caches a 32×32 client icon for each game at
+    /// `Steam/appcache/librarycache/<appid>/<hash>.jpg`.
+    func steamIconURL(for game: StoreGame) -> URL? {
+        guard let bottle = steamBottle else { return nil }
+        let directory = bottle.prefixURL.appendingPathComponent(
+            "drive_c/Program Files (x86)/Steam/appcache/librarycache/\(game.appID)",
+            isDirectory: true
+        )
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: [.isRegularFileKey]
+        ) else { return nil }
+        return files.first {
+            $0.pathExtension.lowercased() == "jpg"
+                && $0.deletingPathExtension().lastPathComponent.count == 40
+        }
+    }
+
     func selectStoreGame(_ game: StoreGame) {
         selectedStoreGameID = game.id
         selectedBottleID = nil

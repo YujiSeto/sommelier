@@ -10,7 +10,7 @@ games that never got a macOS build. (It is unrelated to Google's Chrome OS
 
 <p align="center"><img src="docs/icon.png" width="120" alt="Sommelier icon"></p>
 
-> **Status: 0.6.0, early.** Developed and verified on an M5 Pro (24 GB) running
+> **Status: 0.6.1, early.** Developed and verified on an M5 Pro (24 GB) running
 > macOS 27.0.1 with Wine 11.21: runtime installation, prefix creation, launching
 > a real Windows PE, DXVK installation, recipe application, the CLI/GUI, the
 > **Steam store bottle** (install → patched CEF UI → login window), and the new

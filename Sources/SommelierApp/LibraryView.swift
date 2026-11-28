@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 import SommelierKit
@@ -95,13 +96,23 @@ struct StoreGameRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            AsyncImage(url: SteamArtwork.logo(appID: game.appID)) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFit()
+            Group {
+                if let iconURL = model.steamIconURL(for: game),
+                   let icon = NSImage(contentsOf: iconURL) {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFit()
                 } else {
-                    Image(systemName: "gamecontroller.fill")
-                        .font(.system(size: 14))
-                        .foregroundStyle(Theme.accent)
+                    AsyncImage(url: SteamArtwork.logo(appID: game.appID)) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFit()
+                        } else {
+                            Image(systemName: "gamecontroller.fill")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Theme.accent)
+                        }
+                    }
                 }
             }
             .padding(3)

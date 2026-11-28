@@ -4,6 +4,16 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.1] — 2026-11-28
+
+### Fixed
+
+- The Library list used Steam's **wordmark logo** instead of the game's square
+  client icon. It now reads the 32×32 client icon Steam caches at
+  `Steam/appcache/librarycache/<appid>/<hash>.jpg`, with the wordmark only as a
+  fallback when Steam has not cached an icon.
+- 124 offline tests.
+
 ## [0.6.0] — 2026-11-28
 
 ### Added
