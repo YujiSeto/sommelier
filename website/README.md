@@ -1,6 +1,7 @@
 # Sommelier website
 
-Static site served by GitHub Pages from this folder.
+Static site served by GitHub Pages from this folder. Developed by
+[YujiSeto](https://yujiseto.github.io/en/).
 
 - `index.html` — landing page
 - `styles.css` — styles

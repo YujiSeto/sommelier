@@ -25,7 +25,7 @@ struct CatalogView: View {
                 ForEach(games) { game in
                     gameCard(game)
                 }
-                Text("The catalog is intentionally small and provenance-labelled. R.E.P.O. is verified on this Mac; community entries come from the CC0 Highball database and may not have long-session validation. More games will be added as they are tested.")
+                Text("A short list of games known to work with the Metal Engine (DXMT). No tiers or badges — just the settings that matter. Results can vary by game version and updates.")
                     .font(.caption2)
                     .foregroundStyle(Theme.subtle)
             }
@@ -43,7 +43,7 @@ struct CatalogView: View {
         VStack(alignment: .leading, spacing: 3) {
             Text("Catalog")
                 .font(.system(size: 24, weight: .bold, design: .rounded))
-            Text("Tested games and the exact engine they need. One setup button installs everything.")
+            Text("Games that work with DXMT. One setup button installs everything they need.")
                 .font(.caption)
                 .foregroundStyle(Theme.subtle)
         }
@@ -140,12 +140,6 @@ struct CatalogView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 8) {
                             Text(game.title).font(.system(.headline, design: .rounded))
-                            Text(game.status.label)
-                                .font(.system(size: 8, weight: .bold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(statusColor(game.status).opacity(0.15)))
-                                .foregroundStyle(statusColor(game.status))
                             Text("appid \(game.steamAppID)")
                                 .font(.caption2)
                                 .foregroundStyle(Theme.subtle)
@@ -191,19 +185,8 @@ struct CatalogView: View {
                             .foregroundStyle(.orange)
                     }
                     Spacer()
-                    Text(game.source)
-                        .font(.caption2)
-                        .foregroundStyle(Theme.subtle)
                 }
             }
-        }
-    }
-
-    private func statusColor(_ status: CatalogGame.Status) -> Color {
-        switch status {
-        case .verified: return .green
-        case .playable: return .blue
-        case .community: return .secondary
         }
     }
 }

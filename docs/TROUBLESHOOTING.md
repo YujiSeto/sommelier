@@ -151,7 +151,7 @@ toggles fullscreen. As a fallback, Steam launch options can force Unity:
 titles can require Direct3D 11 feature level 11_1, which DXVK cannot provide on
 MoltenVK. Open **Stores → Graphics engine → Install Metal Engine** (one-time
 ~280 MB), let it switch the Steam bottle to DXMT, restart Steam, then launch the
-game. R.E.P.O. is verified with this engine.
+game. R.E.P.O. runs with this engine.
 
 **Steam shows "Cloud Out of Date" after switching engines.** Choose **Play
 anyway**. The saves are local in the bottle and the engine switch does not touch

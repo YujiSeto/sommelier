@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sommelier — Windows games on Apple Silicon</title>
   <meta name="description" content="Sommelier is a free, open-source macOS app that installs Wine, Steam and the Metal Engine (DXMT) for you, then runs Windows games on Apple Silicon.">
+  <meta name="author" content="YujiSeto">
   <meta name="theme-color" content="#0b0908">
   <link rel="canonical" href="https://yujiseto.github.io/sommelier/">
   <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -51,7 +52,7 @@
         <div class="hero-copy">
           <p class="eyebrow"><span class="pulse"></span> Free &amp; open source for Apple Silicon</p>
           <h1>Windows games on your Mac.<br><span>One app sets it up.</span></h1>
-          <p class="lede">Sommelier installs the Wine runtime, Steam and the Metal Engine (DXMT) in one click — then gives you a library with covers, a tested catalog and a Doctor that repairs what breaks.</p>
+          <p class="lede">Sommelier installs the Wine runtime, Steam and the Metal Engine (DXMT) in one click — then gives you a library with covers, a catalog of games that work with DXMT, and a Doctor that repairs what breaks.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" data-releases href="https://github.com/YujiSeto/sommelier/releases/latest">Download for macOS</a>
             <a class="btn btn-ghost" data-github href="https://github.com/YujiSeto/sommelier">View on GitHub</a>
@@ -68,7 +69,7 @@
     <div class="trust">
       <div class="wrap trust-grid">
         <div><strong>One button</strong><span>Wine + Steam + DXMT</span></div>
-        <div><strong>Tested catalog</strong><span>with provenance</span></div>
+        <div><strong>DXMT catalog</strong><span>games that work</span></div>
         <div><strong>Doctor</strong><span>that installs and repairs</span></div>
         <div><strong>Open source</strong><span>MIT, no ads, no account</span></div>
       </div>
@@ -111,8 +112,8 @@
             <div class="feature-icon">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
             </div>
-            <h3>Tested catalog</h3>
-            <p>Every entry shows its verdict and source: verified here or community-tested through the CC0 Highball database. Small and honest, not padded.</p>
+            <h3>DXMT catalog</h3>
+            <p>A short list of games known to work with the Metal Engine, with the settings that matter. No tiers, no badges, no padding.</p>
           </article>
 
           <article class="feature">
@@ -164,63 +165,55 @@
       <div class="wrap catalog-grid">
         <div>
           <div class="section-head">
-            <p class="eyebrow">Provenance, not hype</p>
-            <h2>Tested games</h2>
-            <p>Every row has a source. <strong>Verified</strong> means we ran it on an Apple Silicon Mac. <strong>Community</strong> means a report from the open Highball database — useful, but not a long-session guarantee.</p>
+            <p class="eyebrow">Compatibility</p>
+            <h2>Games that work with DXMT.</h2>
+            <p>A short list of games known to run through the Metal Engine. One renderer, no tiers — just the settings that matter.</p>
           </div>
 
-          <div class="catalog-table" role="table" aria-label="Tested games">
+          <div class="catalog-table" role="table" aria-label="Games that work with DXMT">
             <div class="catalog-row catalog-head" role="row">
               <span role="columnheader">Game</span>
-              <span role="columnheader">Verdict</span>
               <span role="columnheader">Engine</span>
               <span role="columnheader">Notes</span>
             </div>
             <div class="catalog-row" role="row">
               <span class="game-name" role="cell">R.E.P.O.</span>
-              <span role="cell"><span class="pill verified">Verified</span></span>
               <span role="cell">DXMT</span>
-              <span class="game-note" role="cell">1800×1169 through Steam, Steamworks initialized</span>
+              <span class="game-note" role="cell">Fullscreen 1800×1169; voice chat needs microphone permission.</span>
             </div>
             <div class="catalog-row" role="row">
               <span class="game-name" role="cell">Palworld</span>
-              <span role="cell"><span class="pill community">Community</span></span>
               <span role="cell">DXMT</span>
-              <span class="game-note" role="cell">Your report: opened and ran on an M5 Pro</span>
+              <span class="game-note" role="cell">Fullscreen 1800×1169, High quality; lower if a busy scene stutters.</span>
             </div>
             <div class="catalog-row" role="row">
               <span class="game-name" role="cell">Lethal Company</span>
-              <span role="cell"><span class="pill community">Community</span></span>
               <span role="cell">DXMT</span>
-              <span class="game-note" role="cell">Boots with no configuration, ~120 fps on M5</span>
+              <span class="game-note" role="cell">No extra configuration.</span>
             </div>
             <div class="catalog-row" role="row">
               <span class="game-name" role="cell">Among Us</span>
-              <span role="cell"><span class="pill community">Community</span></span>
               <span role="cell">DXMT</span>
-              <span class="game-note" role="cell">Perfect in a short session; online play unconfirmed</span>
+              <span class="game-note" role="cell">Runs through DXMT.</span>
             </div>
             <div class="catalog-row" role="row">
               <span class="game-name" role="cell">Hades II</span>
-              <span role="cell"><span class="pill community">Community</span></span>
               <span role="cell">DXMT</span>
-              <span class="game-note" role="cell">Reported working</span>
+              <span class="game-note" role="cell">Runs through DXMT.</span>
             </div>
             <div class="catalog-row" role="row">
               <span class="game-name" role="cell">Balatro</span>
-              <span role="cell"><span class="pill community">Community</span></span>
               <span role="cell">DXMT</span>
-              <span class="game-note" role="cell">Works; a native Mac build also exists</span>
+              <span class="game-note" role="cell">Runs through DXMT; a native Mac build also exists.</span>
             </div>
             <div class="catalog-row" role="row">
               <span class="game-name" role="cell">Vampire Survivors</span>
-              <span role="cell"><span class="pill community">Community</span></span>
               <span role="cell">DXMT</span>
-              <span class="game-note" role="cell">Works; a native Mac build also exists</span>
+              <span class="game-note" role="cell">Runs through DXMT; a native Mac build also exists.</span>
             </div>
           </div>
 
-          <p class="small-note">The catalog is intentionally small. New entries are added only with a report and a renderer verdict. <a data-github href="https://github.com/YujiSeto/sommelier/blob/main/docs/CATALOG.md">How the catalog works →</a></p>
+          <p class="small-note">More games are added as they are tested. Compatibility can change with game updates. <a data-github href="https://github.com/YujiSeto/sommelier/blob/main/docs/CATALOG.md">See the catalog notes →</a></p>
         </div>
 
         <aside class="catalog-aside">
@@ -232,7 +225,7 @@
           <div class="mini-card">
             <span class="mini-label">Honest limits</span>
             <h3>Not every game works.</h3>
-            <p>Kernel anti-cheat, some DRM and some engines still fail. Check the catalog and the game’s community reports before buying. Steam is the only store supported today.</p>
+            <p>Kernel anti-cheat, some DRM and some engines still fail. Treat the catalog as a starting point, not a guarantee. Steam is the only store supported today.</p>
           </div>
         </aside>
       </div>
@@ -283,7 +276,7 @@
             <p class="eyebrow">Support the project</p>
             <h2>Keep Sommelier free.</h2>
             <p>Sommelier has no ads, no account and no paid tier. If it saved you a Windows PC, a CrossOver licence or a weekend of Wine debugging, you can support the work.</p>
-            <p class="small-note">Sponsorship pays for test hardware, engine components/provenance work and release maintenance. It does not buy a game compatibility guarantee.</p>
+            <p class="small-note">Sponsorship pays for test hardware, engine work and release maintenance. It does not buy a game compatibility guarantee.</p>
           </div>
 
           <div class="sponsor-actions">
@@ -362,11 +355,12 @@
         <a href="https://github.com/YujiSeto/sommelier/blob/main/docs/ARCHITECTURE.md">Architecture</a>
         <a href="https://github.com/YujiSeto/sommelier/blob/main/LICENSE">MIT licence</a>
         <a data-sponsors href="https://github.com/sponsors/YujiSeto">Sponsor</a>
+        <a href="https://yujiseto.github.io/en/">YujiSeto</a>
       </div>
     </div>
     <div class="wrap footer-fine">
       <p>Not affiliated with Valve, Apple, Microsoft or any game publisher. Wine is LGPL-2.1+; DXMT is MIT; Highball/Sikarugir components retain their licences. Game artwork belongs to its respective owners.</p>
-      <p>© <span id="year">2026</span> Sommelier contributors.</p>
+      <p>© <span id="year">2026</span> Sommelier · Developed by <a href="https://yujiseto.github.io/en/">YujiSeto</a>.</p>
     </div>
   </footer>
 

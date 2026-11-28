@@ -9,9 +9,9 @@
     <key>CFBundleIdentifier</key>
     <string>com.sommelier.app</string>
     <key>CFBundleVersion</key>
-    <string>11</string>
+    <string>12</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.6.1</string>
+    <string>0.6.2</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleExecutable</key>
@@ -31,10 +31,12 @@
     <key>NSAudioCaptureUsageDescription</key>
     <string>Sommelier needs audio capture access for voice chat in Windows games running in your Steam bottle.</string>
     <key>NSHumanReadableCopyright</key>
-    <string>MIT License · Sommelier contributors</string>
+    <string>MIT License · Developed by YujiSeto</string>
     <key>LSApplicationSupportsSecureRestorableState</key>
     <true/>
     <key>SommelierGitHubRepository</key>
     <string>YujiSeto/sommelier</string>
+    <key>SommelierAuthorWebsite</key>
+    <string>https://yujiseto.github.io/en/</string>
 </dict>
 </plist>

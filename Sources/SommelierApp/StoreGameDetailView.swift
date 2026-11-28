@@ -21,7 +21,6 @@ struct StoreGameDetailView: View {
                             Text(details?.name ?? game.name)
                                 .font(.system(size: 26, weight: .bold, design: .rounded))
                                 .lineLimit(2)
-                            statusBadge
                             Spacer(minLength: 0)
                         }
 
@@ -68,15 +67,10 @@ struct StoreGameDetailView: View {
                 }
 
                 if let tested {
-                    Card("Compatibility") {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(tested.notes)
-                                .font(.caption)
-                                .foregroundStyle(Theme.subtle)
-                            Text("Source: \(tested.source)")
-                                .font(.caption2)
-                                .foregroundStyle(Theme.subtle)
-                        }
+                    Card("Works with DXMT") {
+                        Text(tested.notes)
+                            .font(.caption)
+                            .foregroundStyle(Theme.subtle)
                     }
                 }
 
@@ -119,23 +113,6 @@ struct StoreGameDetailView: View {
                 .font(.system(size: 34))
                 .foregroundStyle(Theme.accent.opacity(0.7))
         }
-    }
-
-    private var statusBadge: some View {
-        let (label, color): (String, Color) = {
-            guard let tested else { return ("UNTESTED", .secondary) }
-            switch tested.status {
-            case .verified: return ("VERIFIED", .green)
-            case .playable: return ("PLAYABLE", .blue)
-            case .community: return ("COMMUNITY", Color.orange)
-            }
-        }()
-        return Text(label)
-            .font(.system(size: 8, weight: .bold))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Capsule().fill(color.opacity(0.15)))
-            .foregroundStyle(color)
     }
 
     private var metadata: some View {

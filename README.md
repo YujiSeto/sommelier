@@ -2,6 +2,8 @@
 
 [Website](https://yujiseto.github.io/sommelier/) · [Latest release](https://github.com/YujiSeto/sommelier/releases/latest) · [Catalog](docs/CATALOG.md) · [Architecture](docs/ARCHITECTURE.md)
 
+Developed by **[YujiSeto](https://yujiseto.github.io/en/)**.
+
 **A wine cellar for Windows games on Apple Silicon.**
 
 Sommelier is a native macOS app and CLI that gives every Windows game its own
@@ -12,15 +14,18 @@ games that never got a macOS build. (It is unrelated to Google's Chrome OS
 
 <p align="center"><img src="docs/icon.png" width="120" alt="Sommelier icon"></p>
 
-> **Status: 0.6.1, early.** Developed and verified on an M5 Pro (24 GB) running
+> **Status: 0.6.2, early.** Developed and tested on an M5 Pro (24 GB) running
 > macOS 27.0.1 with Wine 11.21: runtime installation, prefix creation, launching
 > a real Windows PE, DXVK installation, recipe application, the CLI/GUI, the
 > **Steam store bottle** (install → patched CEF UI → login window), and the new
 > **release/update system** (GitHub Releases, notifications, checksum-verified
 > self-update) all work end-to-end. Signing in and downloading a Steam game still
-> needs a real account, so that last step is yours to confirm. 0.3.1 makes an
-> interrupted Steam first-run self-healing, a reliable "Open/Restart Steam", and an optional **Metal Engine (DXMT)** for Unity 6 / Direct3D 11.1 games such as R.E.P.O. The next milestone is the one-app
-> direct-download flow; see the roadmap.
+> needs a real account, so that last step is yours to confirm. The app now has a
+> reliable Open/Restart Steam, the optional **Metal Engine (DXMT)** for Unity 6 /
+> Direct3D 11.1 games such as R.E.P.O., a Library with Steam artwork, a
+> one-click setup and Doctor fixes. The catalog lists games that work with DXMT
+> without verification tiers. The next milestone is the one-app direct-download
+> flow; see the roadmap.
 
 ## Why this exists
 
@@ -296,12 +301,15 @@ A recipe records what one game (or engine family) needs:
 }
 ```
 
+Recipes are internal compatibility profiles. The app applies them automatically;
+the Recipes tab was removed in 0.5.0 and you never manage them.
+
 - Bundled recipes live in [`Resources/recipes`](Resources/recipes).
 - User recipes live in `~/Library/Application Support/Sommelier/recipes` and
   override bundled recipes with the same id.
-- `verified` means the author actually played it on Apple Silicon. The initial
-  set is deliberately `unverified`; see
-  [`Resources/recipes/README.md`](Resources/recipes/README.md) for the rules.
+- The JSON `status` field is internal metadata for recipe authors. The app no
+  longer exposes a Recipes tab or compatibility tiers; recipes are applied
+  automatically.
 - Schema: [`Resources/schema/recipe.schema.json`](Resources/schema/recipe.schema.json).
 
 ## Where everything lives
@@ -369,7 +377,7 @@ More detail: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 - [x] GitHub Releases, one-line installer, in-app notifications and self-update
 - [ ] One-app direct downloads: SteamCMD installs + hidden Steam on demand
 - [ ] Sign in and install a real game through the Store tab (needs a test account)
-- [ ] Verify and mark the first real games `playable` / `verified` on M-series
+- [ ] Keep the DXMT compatibility catalog current with new game versions
 - [ ] Native arm64 Wine + FEX backend before Rosetta disappears
 - [ ] One-click "install Windows Steam into this bottle" for multiplayer indies
 - [ ] Auto-detect GPTK and CrossOver paths and register them as runtimes

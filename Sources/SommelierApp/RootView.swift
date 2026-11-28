@@ -136,6 +136,23 @@ struct SidebarView: View {
                     .padding(.bottom, 8)
             }
 
+            Link(destination: URL(string: "https://yujiseto.github.io/en/")!) {
+                HStack(spacing: 6) {
+                    Image(systemName: "person.crop.circle")
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Developed by YujiSeto")
+                            .font(.system(size: 9.5, weight: .medium))
+                        Text("yujiseto.github.io/en")
+                            .font(.system(size: 8))
+                    }
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Theme.subtle)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 5)
+            }
+            .buttonStyle(.plain)
+
             Text("v\(model.appVersion)")
                 .font(.system(size: 9, design: .monospaced))
                 .foregroundStyle(Theme.subtle.opacity(0.7))

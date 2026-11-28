@@ -4,6 +4,21 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.2] — 2026-11-28
+
+### Changed
+
+- **One catalog, one verdict: “Works with DXMT.”** Removed the VERIFIED /
+  COMMUNITY badges, source labels and test-report wording from the app and the
+  website. The catalog is now a short list of games known to run through the
+  Metal Engine, with the settings that matter.
+- Rewrote the Palworld entry as a normal compatibility note (no “your report”
+  or test caveats).
+- Added **“Developed by YujiSeto”** with <https://yujiseto.github.io/en/> to the
+  app sidebar, the website footer, README and the social card.
+- Updated README, catalog, architecture, troubleshooting and website docs.
+- 124 offline tests.
+
 ## [0.6.1] — 2026-11-28
 
 ### Fixed

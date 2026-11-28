@@ -600,9 +600,9 @@ test("Metal engine layout exposes its root") {
     checkEqual(runtime.graphicsEngineRoot?.lastPathComponent, "engine-layout", "engine root")
 }
 
-test("Tested catalog has a verified R.E.P.O. entry") {
-    check(GameCatalog.games.contains { $0.steamAppID == "3241660" && $0.status == .verified }, "R.E.P.O. verified")
-    check(GameCatalog.games.allSatisfy { !$0.steamAppID.isEmpty && $0.engine == .metal }, "catalog entries are DXMT")
+test("Catalog lists games that work with DXMT") {
+    check(GameCatalog.games.contains { $0.steamAppID == "3241660" }, "R.E.P.O. listed")
+    check(GameCatalog.games.allSatisfy { !$0.steamAppID.isEmpty && $0.engine == .metal && $0.renderer == "DXMT" }, "entries are DXMT")
     checkEqual(GameCatalog.games.count, 7, "catalog size")
 }
 
