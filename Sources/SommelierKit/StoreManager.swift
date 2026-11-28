@@ -65,6 +65,9 @@ public final class StoreManager {
     private let runtimes: RuntimeManager
     private let runner: WineRunner
 
+    /// Log file for the most recent store install, for support reports.
+    public private(set) var lastInstallLogURL: URL?
+
     public init(
         bottles: BottleStore = BottleStore(),
         runtimes: RuntimeManager = RuntimeManager(),
@@ -99,6 +102,19 @@ public final class StoreManager {
             throw SommelierError.io("No installer URL is known for \(definition.kind.displayName) yet.")
         }
 
+        let installLog = try? GameLog(bottleID: "store-install-\(kind.rawValue)", header: [
+            "=== \(definition.kind.displayName) install \(Date()) ===",
+            "Runtime: \(runtime.displayName) (\(runtime.version), \(runtime.arch.rawValue))",
+            "Installer: \(definition.installerName)",
+        ])
+        lastInstallLogURL = installLog?.url
+        func emit(_ line: String) {
+            let text = line.hasSuffix("\n") ? line : line + "\n"
+            installLog?.append(text)
+            log?(line)
+        }
+        defer { installLog?.close() }
+
         progress?(StoreInstallProgress(phase: .preparing, message: "Preparing \(definition.kind.displayName)"))
         var bottle: Bottle
         if let existing = self.bottle(for: kind) {
@@ -106,10 +122,14 @@ public final class StoreManager {
         } else {
             bottle = try bottles.createStoreBottle(kind: kind, runtimeID: runtime.id, name: name)
         }
-        try runner.ensurePrefix(bottle: bottle, runtime: runtime, log: log)
+        try runner.ensurePrefix(bottle: bottle, runtime: runtime, log: emit)
 
-        let installer = try downloadInstaller(definition, from: installerURL, progress: progress, log: log)
-        try runInstaller(definition, installer: installer, bottle: bottle, runtime: runtime, log: log)
+        if kind == .steam {
+            recoverIncompleteSteam(bottle: bottle, runtime: runtime, log: emit)
+        }
+
+        let installer = try downloadInstaller(definition, from: installerURL, progress: progress, log: emit)
+        try runInstaller(definition, installer: installer, bottle: bottle, runtime: runtime, log: emit)
 
         let steamRoot = bottle.prefixURL.appendingPathComponent("drive_c/Program Files (x86)/Steam")
         let launcher = steamRoot.appendingPathComponent("Steam.exe")
@@ -118,8 +138,8 @@ public final class StoreManager {
         }
 
         if kind == .steam {
-            try firstRunSteam(bottle: bottle, runtime: runtime, steamRoot: steamRoot, progress: progress, log: log)
-            try prepareSteam(bottle: bottle, runtime: runtime, log: log)
+            try firstRunSteam(bottle: bottle, runtime: runtime, steamRoot: steamRoot, progress: progress, log: emit)
+            try prepareSteam(bottle: bottle, runtime: runtime, log: emit)
         }
 
         bottle.game.executablePath = launcher.path
@@ -128,8 +148,41 @@ public final class StoreManager {
         bottle.notes = definition.notes
         try bottles.save(bottle)
 
+        emit("\(definition.kind.displayName) installed in bottle \(bottle.id).")
         progress?(StoreInstallProgress(phase: .finished, message: "\(definition.kind.displayName) is ready"))
         return bottle
+    }
+
+    /// A complete Steam install has committed its manifest and UI. `steamapps`
+    /// is intentionally not required: it only appears after signing in.
+    public static func isCompleteSteamInstall(at steamRoot: URL) -> Bool {
+        FileManager.default.fileExists(atPath: steamRoot.appendingPathComponent("clientui").path)
+            && FileManager.default.fileExists(atPath: steamRoot.appendingPathComponent("package/steam_client_win32.installed").path)
+    }
+
+    /// An interrupted first run leaves a bootstrap-only Steam directory. Move it
+    /// aside so the next install starts clean instead of hitting the same modal
+    /// updater error.
+    private func recoverIncompleteSteam(
+        bottle: Bottle,
+        runtime: WineRuntime,
+        log: ((String) -> Void)?
+    ) {
+        let steamRoot = bottle.prefixURL.appendingPathComponent("drive_c/Program Files (x86)/Steam")
+        guard FileManager.default.fileExists(atPath: steamRoot.path) else { return }
+        guard !Self.isCompleteSteamInstall(at: steamRoot) else { return }
+
+        runner.shutdown(bottle: bottle, runtime: runtime)
+        Thread.sleep(forTimeInterval: 1)
+        let stamp = Int(Date().timeIntervalSince1970)
+        let backup = steamRoot.deletingLastPathComponent()
+            .appendingPathComponent("Steam.incomplete-\(stamp)")
+        do {
+            try FileManager.default.moveItem(at: steamRoot, to: backup)
+            log?("Moved an incomplete Steam install to \(backup.lastPathComponent).")
+        } catch {
+            log?("Could not move the incomplete Steam install: \(error.localizedDescription)")
+        }
     }
 
     private func downloadInstaller(
@@ -248,6 +301,7 @@ public final class StoreManager {
             debug: false
         )
         let launcher = steamRoot.appendingPathComponent("Steam.exe")
+        let bootstrapLog = steamRoot.appendingPathComponent("logs/bootstrap_log.txt")
         let process = try ProcessRunner.start(
             binary,
             arguments: [launcher.path, "-no-cef-sandbox"],
@@ -257,12 +311,28 @@ public final class StoreManager {
 
         let deadline = Date().addingTimeInterval(15 * 60)
         var ready = false
+        var stalled = false
+        var lastLogSize = fileSize(bootstrapLog)
+        var lastProgress = Date()
+
         while Date() < deadline {
             if clientReady() {
                 ready = true
                 break
             }
             if !process.isRunning { break }
+
+            let size = fileSize(bootstrapLog)
+            if size != lastLogSize {
+                lastLogSize = size
+                lastProgress = Date()
+            } else if Date().timeIntervalSince(lastProgress) > 240 {
+                // A modal Steam error blocks the updater with no further log
+                // output. Do not make the user wait the full 15 minutes.
+                stalled = true
+                log?("Steam's updater has not produced output for 4 minutes; stopping it.")
+                break
+            }
             Thread.sleep(forTimeInterval: 3)
         }
 
@@ -278,7 +348,10 @@ public final class StoreManager {
         if process.isRunning { process.terminate() }
 
         guard ready else {
-            throw SommelierError.io("Steam's first-run download did not finish. Open it once, let it update, then run `store repair steam`.")
+            let reason = stalled
+                ? "Steam's updater stopped making progress."
+                : "Steam's first-run download did not finish."
+            throw SommelierError.io("\(reason) Do not open Steam.exe in Finder — it is a Windows app. Run Install Steam again from Sommelier. Log: \(bootstrapLog.path)")
         }
         log?("Steam client installed.")
     }

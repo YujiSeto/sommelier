@@ -480,6 +480,15 @@ test("Store bottle scans Steam manifests inside its prefix") {
     try store.delete(id: bottle.id)
 }
 
+test("Steam completeness rejects bootstrap-only installs") {
+    let root = sandbox.appendingPathComponent("steam-complete")
+    try FileManager.default.createDirectory(at: root.appendingPathComponent("package"), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: root.appendingPathComponent("clientui"), withIntermediateDirectories: true)
+    check(!StoreManager.isCompleteSteamInstall(at: root), "manifest missing is incomplete")
+    try write("manifest", to: root.appendingPathComponent("package/steam_client_win32.installed"))
+    check(StoreManager.isCompleteSteamInstall(at: root), "manifest + clientui is complete")
+}
+
 test("Bundled Steam CEF shim matches its pinned checksum") {
     let url = try StoreManager().wrapperBinary()
     checkEqual(url.lastPathComponent, "steamwebhelper.exe", "shim file name")

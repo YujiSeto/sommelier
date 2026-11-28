@@ -4,6 +4,31 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] — 2026-11-28
+
+### Fixed
+
+- **Interrupted Steam installs now self-heal.** If a first run leaves only the
+  bootstrap (`Steam.exe` without `clientui`/manifest), `Install Steam` moves the
+  partial directory aside and reinstalls instead of reopening the same broken
+  updater.
+- **Stalled updater detection.** If Steam's bootstrap stops producing log output
+  for four minutes (usually a modal error or a second Steam instance), Sommelier
+  aborts with an actionable message instead of waiting 15 minutes.
+- **Persistent store install logs** in
+  `~/Library/Application Support/Sommelier/logs/store-install-<store>/`, and the
+  log path is included in the error shown by the app.
+- The Stores tab now warns that double-clicking `Steam.exe` in Finder produces a
+  macOS "not compatible" error — it is a Windows program and must be opened from
+  Sommelier.
+
+### Verified
+
+- Repaired a real 0.3.0 installation that had a bootstrap-only Steam directory:
+  clean reinstall, shim in both CEF directories, manifest patched, login window
+  rendered at 700×440 with a single-process helper.
+- 109 offline tests.
+
 ## [0.3.0] — 2026-11-28
 
 ### Added
@@ -21,7 +46,7 @@ All notable changes to Sommelier are documented here. The format follows
 - **Doctor → Updates** card with automatic-check/download toggles and a manual
   check; **Sommelier → Check for Updates…** (⇧⌘U).
 - `sommelier update check [--json]`, `update download`, `update script`.
-- 107 offline tests, including version comparison, release parsing, checksum
+- 109 offline tests, including version comparison, release parsing, checksum
   validation, installer script and version/manifest consistency.
 
 ### Changed

@@ -108,6 +108,10 @@ struct StoresView: View {
                 .font(.caption2)
                 .foregroundStyle(Theme.subtle)
 
+            Text("Use “Open Steam” here. Double-clicking Steam.exe in Finder shows a macOS “not compatible” error because it is a Windows program.")
+                .font(.caption2)
+                .foregroundStyle(.orange.opacity(0.9))
+
             Divider()
 
             HStack {

@@ -473,7 +473,11 @@ final class AppModel: ObservableObject {
             } catch {
                 DispatchQueue.main.async {
                     self.installingStore = nil
-                    self.errorMessage = self.describe(error)
+                    var message = self.describe(error)
+                    if let log = self.storeManager.lastInstallLogURL {
+                        message += "\nLog: \(log.path)"
+                    }
+                    self.errorMessage = message
                 }
             }
         }

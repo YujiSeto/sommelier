@@ -123,6 +123,12 @@ sommelier bottles delete "Game" --yes
 
 ## Steam (Stores tab)
 
+**"Steam is not compatible" after install.** Do not double-click `Steam.exe` in
+Finder: it is a Windows program and macOS will refuse it. Open Sommelier →
+**Stores → Open Steam**. If the *install* stopped early, 0.3.1 detects the
+bootstrap-only directory and reinstalls automatically; on 0.3.0, remove the
+incomplete Steam folder (or reinstall from scratch) and run Install Steam again.
+
 **Steam opens no window, or a 1×1/black window.** The CEF shim is missing or
 Steam overwrote it. Run:
 
