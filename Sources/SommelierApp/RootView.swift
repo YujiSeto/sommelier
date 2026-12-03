@@ -139,12 +139,21 @@ struct SidebarView: View {
             Link(destination: URL(string: "https://yujiseto.github.io/en/")!) {
                 HStack(spacing: 6) {
                     Image(systemName: "person.crop.circle")
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Developed by YujiSeto")
-                            .font(.system(size: 9.5, weight: .medium))
-                        Text("yujiseto.github.io/en")
-                            .font(.system(size: 8))
-                    }
+                    Text("Developed by YujiSeto")
+                        .font(.system(size: 9.5, weight: .medium))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Theme.subtle)
+                .padding(.horizontal, 8)
+                .padding(.top, 2)
+            }
+            .buttonStyle(.plain)
+
+            Link(destination: URL(string: "https://yujiseto.github.io/sommelier/")!) {
+                HStack(spacing: 6) {
+                    Image(systemName: "globe")
+                    Text("Sommelier website")
+                        .font(.system(size: 9.5, weight: .medium))
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(Theme.subtle)

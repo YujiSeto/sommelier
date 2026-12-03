@@ -22,6 +22,14 @@ struct SommelierApplication: App {
                 .keyboardShortcut("u", modifiers: [.command, .shift])
                 Divider()
             }
+            CommandGroup(replacing: .help) {
+                Button("Sommelier Website") {
+                    NSWorkspace.shared.open(URL(string: "https://yujiseto.github.io/sommelier/")!)
+                }
+                Button("Developed by YujiSeto") {
+                    NSWorkspace.shared.open(URL(string: "https://yujiseto.github.io/en/")!)
+                }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Add Game…") {
                     model.showingAddGame = true

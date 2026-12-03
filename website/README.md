@@ -44,7 +44,7 @@ The expected URL is <https://yujiseto.github.io/sommelier/>.
 
 ## Screenshots
 
-`assets/library.jpg` is a window-only capture (no shadow) of Sommelier 0.6.3.
+`assets/library.jpg` is a window-only capture (no shadow) of Sommelier 0.6.4.
 Replace it with a fresh capture when the Library UI changes; keep the 1600 px
 width and JPEG quality around 82.
 

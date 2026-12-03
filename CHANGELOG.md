@@ -4,6 +4,18 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.4] — 2026-12-03
+
+### Changed
+
+- The app sidebar no longer prints `yujiseto.github.io/en`; **Developed by
+  YujiSeto** is now the clickable name only.
+- Added a **Sommelier website** link in the sidebar and a Help menu with
+  **Sommelier Website** and **Developed by YujiSeto**.
+- The social card keeps only the Sommelier URL, with the author credit as a
+  name.
+- 124 offline tests.
+
 ## [0.6.3] — 2026-12-03
 
 ### Fixed
