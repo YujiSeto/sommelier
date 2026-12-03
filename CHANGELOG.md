@@ -4,6 +4,16 @@ All notable changes to Sommelier are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.3] — 2026-12-03
+
+### Fixed
+
+- **Closing Sommelier now closes Steam.** The last window closes the app, and
+  termination synchronously runs `wineserver -k` for the Steam/Wine bottle (and
+  any running game bottle) before the app exits. The Wine Steam process no
+  longer survives in the Dock after Sommelier is gone.
+- 124 offline tests.
+
 ## [0.6.2] — 2026-11-28
 
 ### Changed

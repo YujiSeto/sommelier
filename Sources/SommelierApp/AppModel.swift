@@ -114,6 +114,7 @@ final class AppModel: ObservableObject {
     private var runningProcess: RunningProcess?
     private var storeProcess: RunningProcess?
     private var activationObserver: NSObjectProtocol?
+    private var terminateObserver: NSObjectProtocol?
 
     init() {
         refresh()
@@ -132,11 +133,21 @@ final class AppModel: ObservableObject {
         ) { [weak self] _ in
             self?.refreshStoreGames()
         }
+        terminateObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.shutdownForQuit()
+        }
     }
 
     deinit {
         if let activationObserver {
             NotificationCenter.default.removeObserver(activationObserver)
+        }
+        if let terminateObserver {
+            NotificationCenter.default.removeObserver(terminateObserver)
         }
     }
 
@@ -780,6 +791,44 @@ final class AppModel: ObservableObject {
                 }
             }
         }
+    }
+
+    /// Synchronous shutdown used by `applicationWillTerminate`. Do not dispatch
+    /// this: the process exits immediately after it returns.
+    func shutdownForQuit() {
+        var ids = Set<String>()
+        if let id = runningBottleID { ids.insert(id) }
+        if let steam = steamBottle { ids.insert(steam.id) }
+
+        for id in ids {
+            guard let bottle = bottles.first(where: { $0.id == id }),
+                  let runtime = runtime(for: bottle) else { continue }
+            runner.shutdown(bottle: bottle, runtime: runtime, timeout: 3)
+
+            // The patched engine's wineserver can abort on -k. Signal the
+            // processes whose command line contains this bottle's prefix as a
+            // fallback, so Steam cannot survive with a Dock icon.
+            var patterns = [bottle.prefixURL.path]
+            if bottle.store == .steam {
+                patterns.append("Steam.exe")
+                patterns.append("steamwebhelper_real.exe")
+                patterns.append("steamwebhelper.exe")
+            }
+            for pattern in patterns {
+                _ = try? ProcessRunner.run(
+                    URL(fileURLWithPath: "/usr/bin/pkill"),
+                    arguments: ["-TERM", "-f", pattern],
+                    environment: ProcessInfo.processInfo.environment,
+                    timeout: 4
+                )
+            }
+        }
+
+        runningProcess?.terminate()
+        storeProcess?.terminate()
+        runningProcess = nil
+        storeProcess = nil
+        runningBottleID = nil
     }
 
     func stop() {

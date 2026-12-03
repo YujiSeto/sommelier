@@ -376,14 +376,14 @@ public final class WineRunner {
     }
 
     /// Stops every Windows process in this bottle (wineserver -k).
-    public func shutdown(bottle: Bottle, runtime: WineRuntime) {
+    public func shutdown(bottle: Bottle, runtime: WineRuntime, timeout: TimeInterval = 30) {
         let binary = (try? runtime.wineBinary()) ?? runtime.installURL
         let wineserver = binary.deletingLastPathComponent().appendingPathComponent("wineserver")
         guard FileManager.default.isExecutableFile(atPath: wineserver.path) else { return }
         var env = ProcessInfo.processInfo.environment
         env["WINEPREFIX"] = bottle.prefixURL.path
         env["WINEDEBUG"] = "-all"
-        _ = try? ProcessRunner.run(wineserver, arguments: ["-k"], environment: env, timeout: 30)
+        _ = try? ProcessRunner.run(wineserver, arguments: ["-k"], environment: env, timeout: timeout)
     }
 
     public func recipe(for bottle: Bottle) -> Recipe? {

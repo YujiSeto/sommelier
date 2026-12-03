@@ -134,6 +134,11 @@ internal per-game compatibility settings (DLL overrides, components, Windows
 tweaks). The app applies them automatically; the Recipes tab was removed in
 0.5.0 so you never have to manage them.
 
+**Steam stays in the Dock after quitting Sommelier.** 0.6.3 closes the Wine
+Steam bottle when the last Sommelier window closes or the app quits. Update to
+0.6.3 or newer. If it still happens, quit Sommelier and check Activity Monitor
+for a Wine/Steam process left by an older version.
+
 **Microphone/voice chat does not work.** Open **Stores → Allow Microphone** and
 grant Sommelier in the macOS prompt. Then press **Restart Steam** in Sommelier
 (not from a terminal) so the game is a child of the permission-holding app. In

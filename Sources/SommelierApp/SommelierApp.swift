@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct SommelierApplication: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
 
     var body: some Scene {
@@ -55,5 +56,20 @@ struct SommelierApplication: App {
                 .disabled(model.selectedBottle == nil)
             }
         }
+    }
+}
+
+
+/// The app is a single-window launcher: closing it must also close the Wine
+/// store client, otherwise Steam's `wineserver` session (and its Dock icon)
+/// survives after Sommelier is gone.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    weak var model: AppModel?
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        model?.shutdownForQuit()
     }
 }
